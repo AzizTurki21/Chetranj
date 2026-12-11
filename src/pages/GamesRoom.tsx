@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Crown, Music2, Send, ShoppingBag, Volume2 } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
@@ -54,7 +54,7 @@ export const GamesRoom: React.FC = () => {
   const { roomId, game: slug = 'chkobba' } = useParams();
   const game = slug === 'dama' || slug === 'rami' ? slug : 'chkobba';
   const title = game === 'dama' ? 'Dama' : game === 'rami' ? 'Rami' : 'Chkobba';
-  const { playerId, canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, musicTrack, setMusicTrack } = useGame();
+  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, musicTrack, setMusicTrack, joinRoom } = useGame();
   const navigate = useNavigate();
   const [picked, setPicked] = useState<string[]>([]);
   const [chosenCard, setChosenCard] = useState<string | null>(null);
@@ -67,9 +67,7 @@ export const GamesRoom: React.FC = () => {
   useEffect(() => {
     if (!roomId) return;
     const join = async () => {
-      // The room ID is already selected by the color flow for chess; generic game rooms are joined from their URL.
-      const current = sessionStorage.getItem('torcheg_active_room');
-      if (current !== roomId) sessionStorage.setItem('torcheg_active_room', roomId);
+      await joinRoom(roomId);
     };
     void join();
   }, [roomId]);
@@ -179,10 +177,11 @@ export const GamesRoom: React.FC = () => {
       hands[me] = hands[me].filter((c: Card) => !meldIds.includes(c.id));
     }
     if (hands[me].length) {
-      if (!discardId || !hands[me].some((c: Card) => c.id === discardId)) { setNotice('Choose one card to discard.'); return; }
+      if (!discardId || !hands[me].some((c: Card) => c.id === discardId)) { setNotice('Optional meld: select 3+ cards above, then click the discard that ends your turn.'); return; }
       const card = hands[me].find((c: Card) => c.id === discardId);
       hands[me] = hands[me].filter((c: Card) => c.id !== discardId);
-      sharedState.discard.push(card);
+      const discard = [...sharedState.discard, card];
+      sharedState = { ...sharedState, discard };
     }
     const winner = hands[me].length === 0 ? me : null;
     update({ ...sharedState, hands, melds, phase: 'draw', turn: 1 - me, winner });
@@ -229,14 +228,15 @@ export const GamesRoom: React.FC = () => {
           <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-lg border border-[#8a6547]/40">
             {sharedState.board.flatMap((row: number[], r: number) => row.map((piece: number, c: number) => {
               const dark = (r + c) % 2 === 1;
-              return <button key={`${r}-${c}`} onClick={() => moveDama(r, c, r, c)} className={`relative grid place-items-center ${dark ? 'bg-[#72503b]' : 'bg-[#d5b68f]'}`} aria-label={`Square ${r + 1}, ${c + 1}`}>
+              const selectedSquare = chosenCard === `${r},${c}`;
+              return <button key={`${r}-${c}`} onClick={() => {
+                if (chosenCard) {
+                  const [fromRow, fromCol] = chosenCard.split(',').map(Number);
+                  moveDama(fromRow, fromCol, r, c);
+                  setChosenCard(null);
+                } else if (piece && Math.sign(piece) === (me === 0 ? 1 : -1)) setChosenCard(`${r},${c}`);
+              }} className={`grid place-items-center ${dark ? 'bg-[#72503b]' : 'bg-[#d5b68f]'} ${selectedSquare ? 'ring-4 ring-inset ring-[#e8bf7c]' : ''}`} aria-label={`Square ${r + 1}, ${c + 1}`}>
                 {piece !== 0 && <span className={`grid h-[72%] w-[72%] place-items-center rounded-full border-[3px] text-xl shadow-lg sm:text-3xl ${piece > 0 ? 'border-[#f2dfbd] bg-[#f7eddc] text-[#4c3525]' : 'border-[#5a4030] bg-[#261b15] text-[#e8d2b3]'}`}>{Math.abs(piece) === 2 ? '♛' : ''}</span>}
-                {dark && <button className="absolute inset-0 z-10" onClick={(event) => {
-                  event.stopPropagation();
-                  const selected = (window as any).__torchegDamaFrom as [number, number] | undefined;
-                  if (!selected) (window as any).__torchegDamaFrom = [r, c];
-                  else { moveDama(selected[0], selected[1], r, c); (window as any).__torchegDamaFrom = undefined; }
-                }} aria-label="Move to square" />}
               </button>;
             }))}
           </div>
@@ -270,7 +270,7 @@ export const GamesRoom: React.FC = () => {
             {currentHand.map((card) => <button key={card.id} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} className={`rounded-lg border px-3 py-3 font-semibold ${picked.includes(card.id) ? 'border-[#e8bf7c] bg-[#64472d] text-white' : 'border-white/10 bg-[#f4ead8] text-[#3d2c20]'}`}>{cardName(card)}</button>)}
           </div>
           <button disabled={locked || sharedState.phase !== 'discard'} onClick={() => finishRamiTurn('', picked)} className="mr-2 rounded-xl border border-[#d3a66b]/25 px-4 py-3 text-sm text-[#e0ae74] disabled:opacity-40">Lay selected meld</button>
-          <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">Choose one card to discard</div><div className="flex flex-wrap gap-2">{currentHand.map((card) => <button key={card.id} disabled={locked || sharedState.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, [])} className="rounded-lg border border-white/10 bg-[#f4ead8] px-3 py-2 text-sm font-semibold text-[#3d2c20] disabled:opacity-40">{cardName(card)}</button>)}</div></div>
+          <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">Choose one card to discard</div><div className="flex flex-wrap gap-2">{currentHand.map((card) => <button key={card.id} disabled={locked || sharedState.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} className="rounded-lg border border-white/10 bg-[#f4ead8] px-3 py-2 text-sm font-semibold text-[#3d2c20] disabled:opacity-40">{cardName(card)}</button>)}</div></div>
           <div className="mt-5 text-xs text-[#99836a]">Top discard: {sharedState.discard.length ? cardName(sharedState.discard[sharedState.discard.length - 1]) : 'empty'} · Melds: {sharedState.melds.map((group: Card[][], i: number) => `${i === 0 ? 'You' : 'Friend'} ${group.length}`).join(' · ')}</div>
         </section>
       )}
