@@ -109,7 +109,7 @@ export const Landing: React.FC = () => {
         </a>
         <div className="hidden items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-4 py-2 text-xs text-[#c8b49a] sm:flex">
           <span className="h-2 w-2 rounded-full bg-[#a7b27b] shadow-[0_0_12px_#a7b27b]" />
-          Pull up a chair
+          <Link to="/account" className="text-[#e0ae74] hover:text-[#f1c28d]">Account / guest</Link>
         </div>
       </header>
 
@@ -210,7 +210,7 @@ export const Landing: React.FC = () => {
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-[#d3a66b]/20 bg-black/10 px-3 py-3 text-xs text-[#aa9985]">
-            <Radio size={15} className="text-[#d5a367]" /> Paste a YouTube or Spotify link after you open a room
+            <Radio size={15} className="text-[#d5a367]" /> Paste a YouTube link after you open a room
           </div>
         </div>
 
