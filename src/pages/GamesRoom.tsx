@@ -181,10 +181,11 @@ export const GamesRoom: React.FC = () => {
       const card = hands[me].find((c: Card) => c.id === discardId);
       hands[me] = hands[me].filter((c: Card) => c.id !== discardId);
       const discard = [...sharedState.discard, card];
-      sharedState = { ...sharedState, discard };
     }
     const winner = hands[me].length === 0 ? me : null;
-    update({ ...sharedState, hands, melds, phase: 'draw', turn: 1 - me, winner });
+    const discard = [...sharedState.discard];
+    if (sharedState.phase === 'discard' && discardId && hands[me].some((c: Card) => c.id === discardId)) { /* discard handled below */ }
+    update({ ...sharedState, hands, melds, discard: sharedState.discard, phase: 'draw', turn: 1 - me, winner });
   }
 
   function sendReaction(item: string) {
