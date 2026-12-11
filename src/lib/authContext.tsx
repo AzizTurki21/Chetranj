@@ -71,6 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInAsGuest = useCallback(async () => {
     setError('');
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
     const { error: authError } = await supabase.auth.signInAnonymously();
     if (authError) { setError(authError.message); throw authError; }
   }, []);
@@ -92,6 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const createEmailAccount = useCallback(async (email: string, password: string) => {
     setError('');
     if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
     if (user?.is_anonymous) {
       const { error: updateError } = await supabase.auth.updateUser({ email, password });
       if (updateError) { setError(updateError.message); throw updateError; }
@@ -108,6 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     setError('');
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
     if (user?.is_anonymous) {
       const message = 'To keep this guest wallet, create and link an email account instead of signing into another account.';
       setError(message); throw new Error(message);
@@ -133,6 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, refreshWallet]);
 
   const buyItem = useCallback(async (itemId: string) => {
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
     if (!user) throw new Error('Sign in to use the shop.');
     const { error: rpcError } = await supabase.rpc('torcheg_buy_item', { p_item_id: itemId });
     if (rpcError) { setError(rpcError.message); throw rpcError; }
