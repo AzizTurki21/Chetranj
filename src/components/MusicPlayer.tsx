@@ -40,12 +40,12 @@ export const MusicPlayer: React.FC = () => {
       </div>
       {open && <div className="p-3">
         <form onSubmit={shareTrack} className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="YouTube video URL" aria-label="YouTube or Spotify URL" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60" />
-          <button type="submit" className="rounded-lg bg-[#c78348] px-3 text-[#25170e]" aria-label="Share soundtrack"><Send size={14} /></button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={roomId ? "YouTube video URL" : "Open a room to share a track"} aria-label="YouTube video URL" disabled={!roomId} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60" />
+          <button type="submit" disabled={!roomId} className="rounded-lg bg-[#c78348] px-3 text-[#25170e] disabled:opacity-40" aria-label="Share soundtrack"><Send size={14} /></button>
         </form>
         {error && <p className="mt-2 text-xs text-[#e09d83]">{error}</p>}
         {embed && <div className="mt-3 overflow-hidden rounded-lg"><iframe title="YouTube room soundtrack" src={embed} className="h-[152px] w-full border-0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" /></div>}
-        <p className="mt-2 text-[10px] leading-4 text-[#927d65]">The link syncs with room members. Each listener starts playback in their own player; </p>
+        <p className="mt-2 text-[10px] leading-4 text-[#927d65]">The link syncs with room members. Each listener starts playback in their own player.</p>
       </div>}
     </aside>
   );
