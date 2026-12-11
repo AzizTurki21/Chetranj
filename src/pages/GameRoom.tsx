@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useGame } from '../lib/gameContext';
+import { useAuth } from '../lib/authContext';
 import { Chessboard as ChessboardComponent } from 'react-chessboard';
 
 const Chessboard = ChessboardComponent as any;
@@ -8,10 +9,12 @@ const Chessboard = ChessboardComponent as any;
 export const GameRoom: React.FC = () => {
   const { roomId } = useParams();
   const { game, color, turn, makeMove, status, winner, opponentConnected, multiplayerConfigured, joinRoom, roomId: activeRoomId } = useGame();
+  const { awardWin } = useAuth();
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
   const [copied, setCopied] = useState(false);
-  const [rewardNotice, setRewardNotice] = useState(false);
+  const [rewardNotice, setRewardNotice] = useState('');
+  const rewardAttempted = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -125,13 +128,12 @@ export const GameRoom: React.FC = () => {
   const isGameOver = game.isGameOver();
 
   useEffect(() => {
-    if (!winner || !color || winner === 'draw' || winner !== color || !activeRoomId) return;
-    const rewardKey = `torcheg_reward_${activeRoomId}_chess`;
-    if (localStorage.getItem(rewardKey)) return;
-    localStorage.setItem(rewardKey, '1');
-    localStorage.setItem('torcheg_points', String(Number(localStorage.getItem('torcheg_points') || '0') + 25));
-    setRewardNotice(true);
-  }, [winner, color, activeRoomId]);
+    if (rewardAttempted.current || !winner || !color || winner === 'draw' || winner !== color || !activeRoomId) return;
+    rewardAttempted.current = true;
+    awardWin(activeRoomId, 'chess').then((awarded) => {
+      if (awarded) setRewardNotice('You earned 25 café points!');
+    }).catch(() => setRewardNotice('Wallet unavailable. Check your account and Supabase setup.'));
+  }, [winner, color, activeRoomId, awardWin]);
 
   return (
     <div className="min-h-screen bg-stone-900 text-stone-100 flex flex-col items-center justify-center p-4">
@@ -163,7 +165,7 @@ export const GameRoom: React.FC = () => {
             <p className="text-lg">
               {winner === 'draw' ? 'Draw' : `${winner === 'w' ? 'White' : 'Black'} Wins!`}
             </p>
-            {rewardNotice && <p className="mt-2 text-sm text-amber-300">You earned 25 café points!</p>}
+            {rewardNotice && <p className="mt-2 text-sm text-amber-300">{rewardNotice}</p>}
           </div>
         ) : (
           <div>
