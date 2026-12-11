@@ -1,28 +1,47 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { GameProvider } from './lib/gameContext';
+import { AuthProvider, useAuth } from './lib/authContext';
 import { Layout } from './components/Layout';
 import { Landing } from './pages/Landing';
 import { ColorSelection } from './pages/ColorSelection';
 import { GameRoom } from './pages/GameRoom';
 import { GamesRoom } from './pages/GamesRoom';
 import { Shop } from './pages/Shop';
+import { Account } from './pages/Account';
+
+const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading, error, signInAsGuest } = useAuth();
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (!loading && !user && !attempted.current) {
+      attempted.current = true;
+      void signInAsGuest().catch(() => undefined);
+    }
+  }, [loading, user, signInAsGuest]);
+  if (loading || !user) return <main className="mx-auto max-w-xl p-10 text-center text-[#eddec8]"><h1 className="font-serif text-3xl">Opening your café seat…</h1><p className="mt-3 text-sm text-[#aa9985]">{error || 'Setting up your guest wallet.'}</p><Link className="mt-5 inline-block text-[#e0ae74]" to="/account">Account options</Link></main>;
+  return <>{children}</>;
+};
 
 function App() {
   return (
-    <GameProvider>
-      <BrowserRouter>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/shop" element={<Shop />} />
-            <Route path="/room/:roomId/color" element={<ColorSelection />} />
-            <Route path="/room/:roomId/play" element={<GameRoom />} />
-            <Route path="/room/:roomId/:game" element={<GamesRoom />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Layout>
-      </BrowserRouter>
-    </GameProvider>
+    <AuthProvider>
+      <GameProvider>
+        <BrowserRouter>
+          <Layout>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/room/:roomId/color" element={<RoomAuthGate><ColorSelection /></RoomAuthGate>} />
+              <Route path="/room/:roomId/play" element={<RoomAuthGate><GameRoom /></RoomAuthGate>} />
+              <Route path="/room/:roomId/:game" element={<RoomAuthGate><GamesRoom /></RoomAuthGate>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Layout>
+        </BrowserRouter>
+      </GameProvider>
+    </AuthProvider>
   );
 }
 
