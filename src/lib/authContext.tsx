@@ -12,6 +12,8 @@ type AuthContextValue = {
   clearError: () => void;
   signInAsGuest: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  createEmailAccount: (email: string, password: string) => Promise<string>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshWallet: () => Promise<void>;
   awardWin: (roomId: string, game: string) => Promise<boolean>;
@@ -87,6 +89,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (oauthError) { setError(oauthError.message); throw oauthError; }
   }, [user]);
 
+  const createEmailAccount = useCallback(async (email: string, password: string) => {
+    setError('');
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (user?.is_anonymous) {
+      const { error: updateError } = await supabase.auth.updateUser({ email, password });
+      if (updateError) { setError(updateError.message); throw updateError; }
+      return 'Check your email to confirm the address and keep this guest wallet linked.';
+    }
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/account` },
+    });
+    if (signUpError) { setError(signUpError.message); throw signUpError; }
+    return data.session ? 'Account created. Your wallet is ready.' : 'Check your email to confirm the new account.';
+  }, [user]);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    setError('');
+    if (user?.is_anonymous) {
+      const message = 'To keep this guest wallet, create and link an email account instead of signing into another account.';
+      setError(message); throw new Error(message);
+    }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) { setError(signInError.message); throw signInError; }
+  }, [user]);
+
   const signOut = useCallback(async () => {
     const { error: authError } = await supabase.auth.signOut();
     if (authError) { setError(authError.message); throw authError; }
@@ -113,8 +142,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = useMemo(() => ({
     user, loading, walletLoading, points, inventory, error,
     clearError: () => setError(''),
-    signInAsGuest, signInWithGoogle, signOut, refreshWallet, awardWin, buyItem,
-  }), [user, loading, walletLoading, points, inventory, error, signInAsGuest, signInWithGoogle, signOut, refreshWallet, awardWin, buyItem]);
+    signInAsGuest, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
+  }), [user, loading, walletLoading, points, inventory, error, signInAsGuest, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
