@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useGame } from '../lib/gameContext';
 import {
   ArrowDownRight,
@@ -223,9 +223,9 @@ export const Landing: React.FC = () => {
                 <div className="text-xs text-[#9f8c76]">Earn points, collect stickers, make some noise</div>
               </div>
             </div>
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-[10px] uppercase tracking-[.14em] text-[#aa9985]">
-              Soundboards & stickers soon
-            </span>
+            <Link to="/shop" className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d3a66b]/25 px-3 py-2 text-xs font-semibold text-[#e0ae74] transition hover:bg-[#3b291d]">
+              Visit the shop <ArrowRight size={14} />
+            </Link>
           </div>
         </div>
       </section>
