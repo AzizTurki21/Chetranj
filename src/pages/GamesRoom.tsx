@@ -182,7 +182,7 @@ export const GamesRoom: React.FC = () => {
     }
     if (hands[me].length) {
       if (!discardId || !hands[me].some((c: Card) => c.id === discardId)) { setNotice('Choose one card to discard, or select a meld and then a discard.'); return; }
-      const card = hands[me].find((c: Card) => c.id === discardId);
+      const card = hands[me].find((c: Card) => c.id === discardId)!;
       hands[me] = hands[me].filter((c: Card) => c.id !== discardId);
       discard.push(card);
     }
