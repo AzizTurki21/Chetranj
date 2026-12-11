@@ -5,6 +5,7 @@ import { Landing } from './pages/Landing';
 import { ColorSelection } from './pages/ColorSelection';
 import { GameRoom } from './pages/GameRoom';
 import { GamesRoom } from './pages/GamesRoom';
+import { Shop } from './pages/Shop';
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/shop" element={<Shop />} />
             <Route path="/room/:roomId/color" element={<ColorSelection />} />
             <Route path="/room/:roomId/play" element={<GameRoom />} />
             <Route path="/room/:roomId/:game" element={<GamesRoom />} />
