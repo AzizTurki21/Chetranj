@@ -31,7 +31,7 @@ export const Shop: React.FC = () => {
           <div className="shrink-0 rounded-2xl border border-[#d6aa76]/20 bg-black/20 px-4 py-3 text-center"><div className="text-[10px] uppercase tracking-wider text-[#99836a]">Balance</div><div className="mt-1 font-serif text-2xl text-[#e2b474]">{user ? points : '—'} <span className="text-sm">pts</span></div></div>
         </div>
 
-        {!user ? <div className="mt-7 rounded-2xl border border-white/10 bg-black/15 p-5"><p className="text-sm text-[#c8b49a]">Sign in or create a guest seat to save your wallet and shop items.</p><Link to="/account" className="mt-4 inline-flex rounded-xl bg-[#c78348] px-4 py-3 text-sm font-semibold text-[#24160f]">Open account options</Link></div> : (
+        {!user || user.is_anonymous ? <div className="mt-7 rounded-2xl border border-white/10 bg-black/15 p-5"><p className="text-sm text-[#c8b49a]">Create an account or sign in to save your wallet and shop items.</p><Link to="/account" className="mt-4 inline-flex rounded-xl bg-[#c78348] px-4 py-3 text-sm font-semibold text-[#24160f]">Open account options</Link></div> : (
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             {items.map((item) => {
               const Icon = item.icon;

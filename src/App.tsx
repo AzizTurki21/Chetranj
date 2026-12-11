@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { GameProvider } from './lib/gameContext';
 import { AuthProvider, useAuth } from './lib/authContext';
@@ -12,15 +12,9 @@ import { Account } from './pages/Account';
 import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase';
 
 const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, error, signInAsGuest } = useAuth();
-  const attempted = useRef(false);
-  useEffect(() => {
-    if (!loading && !user && !attempted.current) {
-      attempted.current = true;
-      void signInAsGuest().catch(() => undefined);
-    }
-  }, [loading, user, signInAsGuest]);
-  if (loading || !user) return <main className="mx-auto max-w-xl p-10 text-center text-[#eddec8]"><h1 className="font-serif text-3xl">{loading ? 'Opening your café seat…' : 'Set up the café first'}</h1><p role="status" className="mt-3 text-sm leading-6 text-[#c5b29d]">{!isSupabaseConfigured ? supabaseConfigError : error || 'Your guest seat could not be opened.'}</p><Link className="mt-5 inline-block text-[#e0ae74]" to="/account">Account options</Link></main>;
+  const { user, loading } = useAuth();
+  const hasAccount = Boolean(user && !user.is_anonymous);
+  if (loading || !hasAccount) return <main className="mx-auto max-w-xl p-10 text-center text-[#eddec8]"><h1 className="font-serif text-3xl">{loading ? 'Checking your account…' : 'An account is required to play'}</h1><p role="status" className="mt-3 text-sm leading-6 text-[#c5b29d]">{!isSupabaseConfigured ? supabaseConfigError : 'Create an email account or sign in with Google before joining a table.'}</p><Link className="mt-5 inline-block text-[#e0ae74]" to="/account">Account options</Link></main>;
   return <>{children}</>;
 };
 

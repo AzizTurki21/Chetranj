@@ -10,7 +10,6 @@ type AuthContextValue = {
   inventory: string[];
   error: string;
   clearError: () => void;
-  signInAsGuest: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   createEmailAccount: (email: string, password: string) => Promise<string>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
@@ -73,42 +72,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setInventory((itemsResult.data ?? []).map((item) => item.item_id));
     }
     setWalletLoading(false);
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     if (!user) { setPoints(0); setInventory([]); return; }
     void refreshWallet();
   }, [user, refreshWallet]);
 
-  const signInAsGuest = useCallback(async () => {
-    setError('');
-    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
-    const { error: authError } = await requireSupabase().auth.signInAnonymously();
-    if (authError) { setError(authError.message); throw authError; }
-  }, []);
-
   const signInWithGoogle = useCallback(async () => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     const redirectTo = `${window.location.origin}/account`;
-    if (user?.is_anonymous) {
-      const { data, error: linkError } = await requireSupabase().auth.linkIdentity({ provider: 'google', options: { redirectTo } });
-      if (linkError) { setError(authErrorMessage(linkError.message)); throw linkError; }
-      if (data.url) window.location.assign(data.url);
-      return;
-    }
     const { error: oauthError } = await requireSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (oauthError) { setError(authErrorMessage(oauthError.message)); throw oauthError; }
-  }, [user]);
+  }, []);
 
   const createEmailAccount = useCallback(async (email: string, password: string) => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
-    if (user?.is_anonymous) {
-      const { error: updateError } = await requireSupabase().auth.updateUser({ email, password });
-      if (updateError) { setError(updateError.message); throw updateError; }
-      return 'Check your email to confirm the address and keep this guest wallet linked.';
-    }
     const { data, error: signUpError } = await requireSupabase().auth.signUp({
       email,
       password,
@@ -116,18 +97,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     if (signUpError) { setError(signUpError.message); throw signUpError; }
     return data.session ? 'Account created. Your wallet is ready.' : 'Check your email to confirm the new account.';
-  }, [user]);
+  }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
-    if (user?.is_anonymous) {
-      const message = 'To keep this guest wallet, create and link an email account instead of signing into another account.';
-      setError(message); throw new Error(message);
-    }
     const { error: signInError } = await requireSupabase().auth.signInWithPassword({ email, password });
     if (signInError) { setError(signInError.message); throw signInError; }
-  }, [user]);
+  }, []);
 
   const signOut = useCallback(async () => {
     const { error: authError } = await requireSupabase().auth.signOut();
@@ -157,8 +134,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = useMemo(() => ({
     user, loading, walletLoading, points, inventory, error,
     clearError: () => setError(''),
-    signInAsGuest, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
-  }), [user, loading, walletLoading, points, inventory, error, signInAsGuest, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
+    signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
+  }), [user, loading, walletLoading, points, inventory, error, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
