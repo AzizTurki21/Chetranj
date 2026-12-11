@@ -48,8 +48,8 @@ const games = [
     localName: 'Rami',
     detail: 'Build your hand, beat the table.',
     icon: '♧',
-    status: 'COMING SOON',
-    live: false,
+    status: 'PLAY NOW',
+    live: true,
     accent: 'from-[#68618c]/25 to-[#39344e]/10',
   },
 ];
