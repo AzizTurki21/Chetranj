@@ -84,7 +84,7 @@ export const GamesRoom: React.FC = () => {
       if (awarded) setNotice('+25 café points — belle partie!');
       setSharedState({ ...sharedState, rewarded: true });
       window.setTimeout(() => setNotice(''), 3500);
-    }).catch(() => setNotice('Wallet unavailable. Check your account and Supabase setup.'));
+    }).catch((awardError) => setNotice(awardError instanceof Error ? awardError.message : 'The match result could not be verified for rewards.'));
   }, [sharedState, me, awardWin, roomId, game, setSharedState]);
 
   const update = (next: State) => {
@@ -211,7 +211,7 @@ export const GamesRoom: React.FC = () => {
       'Draw a card, lay a valid set or run, then discard. Empty your hand to win.';
   return (
     <main className="mx-auto w-full max-w-5xl pb-28 text-[#f4ead8]">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
+      <header className="game-room-header mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label="Back to café"><ArrowLeft size={18} /></button>
           <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table · {roomId}</p><h1 className="font-serif text-3xl">{title}</h1></div>
@@ -221,7 +221,7 @@ export const GamesRoom: React.FC = () => {
       <p className="mb-5 text-sm text-[#aa9985]">{titleText}</p>
 
       {game === 'dama' && (
-        <section className="mx-auto w-full max-w-[560px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-3 shadow-2xl sm:p-5">
+        <section className="game-surface dama-surface mx-auto w-full max-w-[560px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-3 shadow-2xl sm:p-5">
           <div className="mb-3 flex justify-between text-xs text-[#b8a48c]"><span>White · {sharedState.turn === 0 ? 'your move' : 'waiting'}</span><span>Black · {sharedState.turn === 1 ? 'your move' : 'waiting'}</span></div>
           <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-lg border border-[#8a6547]/40">
             {sharedState.board.flatMap((row: number[], r: number) => row.map((piece: number, c: number) => {
@@ -243,7 +243,7 @@ export const GamesRoom: React.FC = () => {
       )}
 
       {game === 'chkobba' && (
-        <section className="rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-5 shadow-xl">
+        <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Table cards</span><span className="text-[#d6aa76]">Your captures: {sharedState.captures[me].length}</span></div>
           <div className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-xl bg-[#243427] p-4">
             {sharedState.table.map((card: Card) => <button key={card.id} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} className={`rounded-lg border px-3 py-4 font-semibold ${picked.includes(card.id) ? 'border-[#e8bf7c] bg-[#64472d] -translate-y-1' : 'border-white/10 bg-[#f4ead8] text-[#3d2c20]'}`}>{cardName(card)}</button>)}
@@ -258,7 +258,7 @@ export const GamesRoom: React.FC = () => {
       )}
 
       {game === 'rami' && (
-        <section className="rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-5 shadow-xl">
+        <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <button disabled={locked || sharedState.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Draw from deck ({sharedState.deck.length})</button>
             <button disabled={locked || sharedState.phase !== 'draw' || !sharedState.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Take discard {sharedState.discard.length ? cardName(sharedState.discard[sharedState.discard.length - 1]) : ''}</button>
@@ -272,7 +272,7 @@ export const GamesRoom: React.FC = () => {
         </section>
       )}
 
-      {sharedState.winner !== null && <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{sharedState.winner === -1 ? 'Draw round' : sharedState.winner === me ? <><Crown /> You won! +25 points</> : 'Your friend won this round'}</div>}
+      {sharedState.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{sharedState.winner === -1 ? 'Draw round' : sharedState.winner === me ? <><Crown /> You won this round!</> : 'Your friend won this round'}</div>}
       {notice && <p className="mt-3 text-center text-sm text-[#ecc083]">{notice}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? 'Your turn' : 'Waiting for opponent'}</span>

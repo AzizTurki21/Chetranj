@@ -9,6 +9,7 @@ import { GameRoom } from './pages/GameRoom';
 import { GamesRoom } from './pages/GamesRoom';
 import { Shop } from './pages/Shop';
 import { Account } from './pages/Account';
+import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase';
 
 const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, error, signInAsGuest } = useAuth();
@@ -19,7 +20,7 @@ const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       void signInAsGuest().catch(() => undefined);
     }
   }, [loading, user, signInAsGuest]);
-  if (loading || !user) return <main className="mx-auto max-w-xl p-10 text-center text-[#eddec8]"><h1 className="font-serif text-3xl">Opening your café seat…</h1><p className="mt-3 text-sm text-[#aa9985]">{error || 'Setting up your guest wallet.'}</p><Link className="mt-5 inline-block text-[#e0ae74]" to="/account">Account options</Link></main>;
+  if (loading || !user) return <main className="mx-auto max-w-xl p-10 text-center text-[#eddec8]"><h1 className="font-serif text-3xl">{loading ? 'Opening your café seat…' : 'Set up the café first'}</h1><p role="status" className="mt-3 text-sm leading-6 text-[#c5b29d]">{!isSupabaseConfigured ? supabaseConfigError : error || 'Your guest seat could not be opened.'}</p><Link className="mt-5 inline-block text-[#e0ae74]" to="/account">Account options</Link></main>;
   return <>{children}</>;
 };
 

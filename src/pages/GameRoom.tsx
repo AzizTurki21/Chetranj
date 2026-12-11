@@ -136,29 +136,29 @@ export const GameRoom: React.FC = () => {
   }, [winner, color, activeRoomId, awardWin]);
 
   return (
-    <div className="min-h-screen bg-stone-900 text-stone-100 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-lg mb-4 flex flex-col items-center gap-2">
+    <main className="chess-room mx-auto flex w-full max-w-5xl flex-col items-center px-2 pb-20 pt-5 text-[#f4ead8] sm:px-5 sm:pt-8">
+      <header className="chess-topbar mb-5 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-4 sm:p-5">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-mono bg-stone-800 px-3 py-1 rounded">
-            ROOM: {roomId}
-          </span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
+          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table</p><span className="font-mono text-xs text-[#b8a48c]">{roomId}</span></div>
           <button
             onClick={copyLink}
-            className="text-xs bg-stone-700 hover:bg-stone-600 px-3 py-1 rounded transition"
+            className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5"
           >
             {copied ? 'Copied!' : 'Copy Link'}
           </button>
         </div>
-        <div className={`text-sm ${opponentConnected ? 'text-green-400' : 'text-yellow-400'}`}>
+        <div className={`inline-flex items-center gap-2 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>
+          <span className={`h-2 w-2 rounded-full ${opponentConnected ? 'bg-[#a7b27b]' : 'bg-[#c3915e]'}`} />
           {!multiplayerConfigured
             ? 'Multiplayer is not configured for this deployment'
             : opponentConnected
               ? 'Opponent Online'
               : 'Waiting for opponent to join...'}
         </div>
-      </div>
+      </header>
 
-      <div className="mb-4 text-center">
+      <section className="chess-status mb-5 w-full max-w-[540px] rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3 text-center">
         {isGameOver ? (
           <div>
             <h2 className="text-2xl font-bold text-red-400">GAME OVER</h2>
@@ -177,9 +177,10 @@ export const GameRoom: React.FC = () => {
             )}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="w-full max-w-[500px] aspect-square">
+      <div className="chess-board-frame w-full max-w-[540px] rounded-[1.4rem] border border-[#d6aa76]/35 bg-[#372619] p-2.5 shadow-[0_24px_70px_rgba(0,0,0,.4)] sm:p-3">
+      <div className="w-full aspect-square overflow-hidden rounded-lg">
         <Chessboard
           options={{
             id: 'chetranj-board',
@@ -202,12 +203,14 @@ export const GameRoom: React.FC = () => {
           }}
         />
       </div>
-
-      <div className="mt-4 text-center">
-        <p className="text-sm text-stone-400">
-          You are playing: <span className="font-bold text-white">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Not selected'}</span>
-        </p>
       </div>
-    </div>
+
+      <div className="chess-player-card mt-4 flex w-full max-w-[540px] items-center justify-between rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
+        <p className="text-sm text-[#aa9985]">
+          Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span>
+        </p>
+        <span className="text-xs text-[#d3a66b]">{turn === color ? 'Your turn' : 'Friend’s turn'}</span>
+      </div>
+    </main>
   );
 };

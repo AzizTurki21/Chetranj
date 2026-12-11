@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabase';
+import { isSupabaseConfigured, requireSupabase, supabaseConfigError } from './supabase';
 
 type AuthContextValue = {
   user: User | null;
@@ -32,13 +32,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    if (!isSupabaseConfigured) {
+      setError(supabaseConfigError);
+      setLoading(false);
+      return () => { active = false; };
+    }
+    const client = requireSupabase();
+    client.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
       if (sessionError) setError(sessionError.message);
       setUser(data.session?.user ?? null);
       setLoading(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
       setError('');
@@ -47,13 +53,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const refreshWallet = useCallback(async () => {
-    if (!user || !isSupabaseConfigured()) { setPoints(0); setInventory([]); return; }
+    if (!user || !isSupabaseConfigured) { setPoints(0); setInventory([]); return; }
     setPoints(0);
     setInventory([]);
     setWalletLoading(true);
+    const client = requireSupabase();
     const [walletResult, itemsResult] = await Promise.all([
-      supabase.from('torcheg_wallets').select('points').eq('user_id', user.id).maybeSingle(),
-      supabase.from('torcheg_wallet_items').select('item_id').eq('user_id', user.id),
+      client.from('torcheg_wallets').select('points').eq('user_id', user.id).maybeSingle(),
+      client.from('torcheg_wallet_items').select('item_id').eq('user_id', user.id),
     ]);
     if (walletResult.error || itemsResult.error) {
       setError('Wallet setup is incomplete. Run the Torcheg wallet migration in Supabase.');
@@ -71,35 +78,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInAsGuest = useCallback(async () => {
     setError('');
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
-    const { error: authError } = await supabase.auth.signInAnonymously();
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
+    const { error: authError } = await requireSupabase().auth.signInAnonymously();
     if (authError) { setError(authError.message); throw authError; }
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
     setError('');
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     const redirectTo = `${window.location.origin}/account`;
     if (user?.is_anonymous) {
-      const { data, error: linkError } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } });
+      const { data, error: linkError } = await requireSupabase().auth.linkIdentity({ provider: 'google', options: { redirectTo } });
       if (linkError) { setError(linkError.message); throw linkError; }
       if (data.url) window.location.assign(data.url);
       return;
     }
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+    const { error: oauthError } = await requireSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (oauthError) { setError(oauthError.message); throw oauthError; }
   }, [user]);
 
   const createEmailAccount = useCallback(async (email: string, password: string) => {
     setError('');
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     if (user?.is_anonymous) {
-      const { error: updateError } = await supabase.auth.updateUser({ email, password });
+      const { error: updateError } = await requireSupabase().auth.updateUser({ email, password });
       if (updateError) { setError(updateError.message); throw updateError; }
       return 'Check your email to confirm the address and keep this guest wallet linked.';
     }
-    const { data, error: signUpError } = await supabase.auth.signUp({
+    const { data, error: signUpError } = await requireSupabase().auth.signUp({
       email,
       password,
       options: { emailRedirectTo: `${window.location.origin}/account` },
@@ -110,25 +116,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     setError('');
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     if (user?.is_anonymous) {
       const message = 'To keep this guest wallet, create and link an email account instead of signing into another account.';
       setError(message); throw new Error(message);
     }
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: signInError } = await requireSupabase().auth.signInWithPassword({ email, password });
     if (signInError) { setError(signInError.message); throw signInError; }
   }, [user]);
 
   const signOut = useCallback(async () => {
-    const { error: authError } = await supabase.auth.signOut();
+    const { error: authError } = await requireSupabase().auth.signOut();
     if (authError) { setError(authError.message); throw authError; }
     setPoints(0);
     setInventory([]);
   }, []);
 
   const awardWin = useCallback(async (roomId: string, game: string) => {
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     if (!user) throw new Error('Sign in before earning points.');
-    const { data, error: rpcError } = await supabase.rpc('torcheg_award_win', { p_room_id: roomId, p_game: game });
+    const { data, error: rpcError } = await requireSupabase().rpc('torcheg_award_win', { p_room_id: roomId, p_game: game });
     if (rpcError) { setError(rpcError.message); throw rpcError; }
     await refreshWallet();
     const row = Array.isArray(data) ? data[0] : data;
@@ -136,9 +143,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, refreshWallet]);
 
   const buyItem = useCallback(async (itemId: string) => {
-    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     if (!user) throw new Error('Sign in to use the shop.');
-    const { error: rpcError } = await supabase.rpc('torcheg_buy_item', { p_item_id: itemId });
+    const { error: rpcError } = await requireSupabase().rpc('torcheg_buy_item', { p_item_id: itemId });
     if (rpcError) { setError(rpcError.message); throw rpcError; }
     await refreshWallet();
   }, [user, refreshWallet]);

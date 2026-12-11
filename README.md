@@ -1,28 +1,21 @@
-# Torcheg ☕♟️
+# Torcheg · the Tunisian games café
 
-Torcheg is a Tunisian games café for playing with friends. It includes multiplayer chess, Dama, Chkobba, and Rami rooms, a room-shared YouTube link player, match points, and a shop for stickers and soundboard reactions.
+Torcheg brings a café table online with chess, Dama, Chkobba, Rami, a room-shared YouTube link player, and a points shop. Accounts support guest play, email/password, and optional Google OAuth. This is the existing Chetranj app extended into the Torcheg café experience.
 
-Players can enter as guests, create an email/password account, or sign in with Google. Guest wallets are stored in Supabase and can be linked to email or Google from the account page. Google sign-in requires the provider setup described below.
+## Play with friends
 
-## Play with a friend
+Open a game table, copy its room URL, and share it with a friend. Current room state is exchanged through Supabase Realtime broadcasts. The games are casual prototypes, not server-authoritative competitive play.
 
-1. Create a room from a game card.
-2. Copy the room URL and send it to your friend.
-3. Your friend opens the same link to join the room.
+## Supabase setup
 
-## Set up Supabase
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` locally and in each deployed environment. See [DEPLOY.md](DEPLOY.md) for dashboard paths, guest/email setup, Google OAuth and redirect configuration. The frontend must use only a publishable/anon key; never put service-role credentials in a `VITE_` variable.
 
-1. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`.
-2. Run [the Torcheg wallet migration](supabase/migrations/20261211000000_torcheg_wallet.sql) in the Supabase SQL Editor.
-3. In Supabase Auth, enable anonymous sign-ins for guest play and keep email sign-up enabled.
-4. To enable Gmail login, configure a Google OAuth Web client and Supabase's Google provider, enable manual identity linking, and allow your deployed URL plus `/account` as a redirect.
+Run migrations in `supabase/migrations/` in order. Wallet creation is automatic after Supabase auth creates a user. The client cannot verify match outcomes, so a trusted backend must record a completed result before the wallet award RPC will grant points. That backend is not part of this repository yet. Wallet reads and item purchases use database policies/RPCs.
 
-Use a Supabase publishable key for the browser app. Never put a Supabase secret or service-role key in a `VITE_` variable.
+## Local development
 
-Match rewards and purchases are stored in Supabase and are idempotent per user, room, and game. Game state is currently client-driven over Realtime, so this is a casual-play wallet rather than a competitive anti-cheat system.
-
-## Run locally
-
-1. Install dependencies with `npm install`.
-2. Start the development server with `npm run dev`.
-3. Build and preview locally with `npm run build` and `npm run preview`.
+```bash
+npm ci
+npm run dev
+npm run build
+```

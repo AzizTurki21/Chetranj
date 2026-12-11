@@ -13,14 +13,19 @@ import {
   Radio,
   Sparkles,
   Users,
+  Coins,
+  Spade,
+  CircleDot,
+  Layers3,
 } from 'lucide-react';
+import { useAuth } from '../lib/authContext';
 
 const games = [
   {
     name: 'Chess',
     localName: 'Chetranj',
     detail: 'Classic strategy, café style.',
-    icon: '♞',
+    icon: <Crown size={24} strokeWidth={1.6} />,
     status: 'PLAY NOW',
     live: true,
     accent: 'from-[#be7a3d]/25 to-[#5c3726]/10',
@@ -29,7 +34,7 @@ const games = [
     name: 'Chkobba',
     localName: 'Chkobba',
     detail: 'A quick round of Tunisian cards.',
-    icon: '🂡',
+    icon: <Spade size={24} strokeWidth={1.6} />,
     status: 'PLAY NOW',
     live: true,
     accent: 'from-[#8c4c48]/25 to-[#4a2929]/10',
@@ -38,7 +43,7 @@ const games = [
     name: 'Dama',
     localName: 'Dama',
     detail: 'Line up your next capture.',
-    icon: '◉',
+    icon: <CircleDot size={24} strokeWidth={1.6} />,
     status: 'PLAY NOW',
     live: true,
     accent: 'from-[#68764e]/25 to-[#35432f]/10',
@@ -47,7 +52,7 @@ const games = [
     name: 'Rami',
     localName: 'Rami',
     detail: 'Build your hand, beat the table.',
-    icon: '♧',
+    icon: <Layers3 size={24} strokeWidth={1.6} />,
     status: 'PLAY NOW',
     live: true,
     accent: 'from-[#68618c]/25 to-[#39344e]/10',
@@ -56,6 +61,7 @@ const games = [
 
 export const Landing: React.FC = () => {
   const { createRoom, joinRoom } = useGame();
+  const { points, user, walletLoading } = useAuth();
   const navigate = useNavigate();
   const [joinId, setJoinId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,7 +103,7 @@ export const Landing: React.FC = () => {
 
   return (
     <main className="mx-auto w-full max-w-6xl pb-24 text-[#f4ead8]">
-      <header className="flex items-center justify-between border-b border-[#e5c99c]/10 py-5">
+      <header className="cafe-header flex items-center justify-between border-b border-[#e5c99c]/10 py-5">
         <a href="/" className="flex items-center gap-3" aria-label="Torcheg home">
           <span className="grid h-11 w-11 place-items-center rounded-2xl border border-[#e1b06b]/25 bg-[#3a261c] text-[#e1b06b] shadow-lg">
             <Coffee size={21} />
@@ -107,10 +113,13 @@ export const Landing: React.FC = () => {
             <span className="block text-[10px] uppercase tracking-[.25em] text-[#c39b6d]/75">the tunisian games café</span>
           </span>
         </a>
-        <div className="hidden items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-4 py-2 text-xs text-[#c8b49a] sm:flex">
-          <span className="h-2 w-2 rounded-full bg-[#a7b27b] shadow-[0_0_12px_#a7b27b]" />
-          <Link to="/account" className="text-[#e0ae74] hover:text-[#f1c28d]">Account / guest</Link>
-        </div>
+        <nav className="flex items-center gap-2 sm:gap-4">
+          <a href="#games" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">Games</a>
+          <Link to="/shop" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">Shop</Link>
+          <Link to="/account" className="inline-flex items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-3 py-2 text-xs text-[#e0ae74] hover:text-[#f1c28d]">
+            <Coins size={14} /> {walletLoading ? '…' : points} <span className="hidden sm:inline">· {user ? 'My account' : 'Guest account'}</span>
+          </Link>
+        </nav>
       </header>
 
       <section className="grid gap-8 pb-12 pt-12 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-16 lg:pt-16">
@@ -144,7 +153,7 @@ export const Landing: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative min-h-[270px] overflow-hidden rounded-[2rem] border border-[#d3a66b]/15 bg-[radial-gradient(ellipse_at_80%_10%,#90583255,transparent_45%),linear-gradient(145deg,#39271b,#201811_70%)] p-6 shadow-2xl sm:p-8">
+        <div className="cafe-arch relative min-h-[270px] overflow-hidden rounded-[2rem] border border-[#d3a66b]/15 bg-[radial-gradient(ellipse_at_80%_10%,#90583255,transparent_45%),linear-gradient(145deg,#39271b,#201811_70%)] p-6 shadow-2xl sm:p-8">
           <div className="absolute -right-10 -top-14 h-56 w-56 rounded-full border border-[#e2b474]/10" />
           <div className="absolute -right-1 -top-5 h-40 w-40 rounded-full border border-[#e2b474]/10" />
           <div className="relative flex h-full min-h-[220px] flex-col justify-between">
@@ -154,7 +163,7 @@ export const Landing: React.FC = () => {
                 <h2 className="mt-2 font-serif text-3xl">The next move is yours.</h2>
               </div>
               <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[#e1b06b]/20 bg-[#1f1712]/60 text-[#e1b06b]">
-                <span className="text-3xl">♞</span>
+                <Crown size={24} />
               </span>
             </div>
             <div className="mt-8 flex items-end justify-between gap-5">
@@ -178,9 +187,9 @@ export const Landing: React.FC = () => {
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {games.map((game) => (
-            <article key={game.name} className={`group relative overflow-hidden rounded-2xl border border-[#e5c99c]/10 bg-gradient-to-br ${game.accent} p-5 transition ${game.live ? 'hover:-translate-y-1 hover:border-[#d3a66b]/35 hover:shadow-xl hover:shadow-black/20' : 'opacity-75'}`}>
+            <article key={game.name} className={`game-menu-card group relative overflow-hidden rounded-2xl border border-[#e5c99c]/10 bg-gradient-to-br ${game.accent} p-5 transition ${game.live ? 'hover:-translate-y-1 hover:border-[#d3a66b]/35 hover:shadow-xl hover:shadow-black/20' : 'opacity-75'}`}>
               <div className="flex items-start justify-between">
-                <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-[#17120e]/45 text-3xl">{game.icon}</span>
+                <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-[#17120e]/45 text-[#e0ae74]">{game.icon}</span>
                 <span className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-[.12em] ${game.live ? 'border-[#a7b27b]/25 bg-[#667248]/15 text-[#c1ce96]' : 'border-[#e5c99c]/10 bg-black/10 text-[#aa9985]'}`}>
                   {game.status}
                 </span>

@@ -1,153 +1,35 @@
-# 🚀 Deploying Chetranj ♟️🇹🇳
+# Torcheg deployment
 
-## Quick Deploy Options
+## Required Supabase configuration
 
-### Option 1: Vercel (Recommended - Free & Fast)
+The app reads exactly these Vite variables at build time:
 
-```bash
-# 1. Install Vercel CLI
-npm i -g vercel
-
-# 2. Login to Vercel
-vercel login
-
-# 3. Deploy from your project folder
-vercel
+```dotenv
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 ```
 
-Or just drag your project folder to [vercel.com/drop](https://vercel.com/drop)
+Copy `.env.example` to `.env.local` and fill both values from **Supabase → Project Settings → API** (`Project URL` and the publishable/anon key). Never use a `service_role` or secret key in a `VITE_` variable. Restart `npm run dev` after editing the file. The client now reports the exact missing variable names and does not create a client using fake credentials.
 
----
+For Vercel, add both variables in **Project Settings → Environment Variables** for Production, Preview, and Development as needed. For Netlify, add them in **Site configuration → Environment variables** and include the deploy contexts you use. Trigger a new deployment after changing build-time variables. Preview deployments need their own values; a working production deployment does not populate them automatically.
 
-### Option 2: Netlify (Free & Easy)
+## Supabase Auth and wallet
 
-1. Go to [netlify.com](https://www.netlify.com)
-2. Drag and drop your `dist` folder after running `npm run build`
-3. Done! 🎉
+1. Enable Anonymous Sign-Ins in **Authentication → Providers** for guest play.
+2. Enable Email provider and configure confirmation email/redirect URLs for registration and login.
+3. If Google login is wanted, enable the Google provider, supply its OAuth client credentials in Supabase, and add the Supabase callback URL to the Google OAuth client. Add the deployed site and `/account` callback to Supabase's allowed redirect URLs. Also enable identity linking if guest accounts should be upgraded without losing the guest wallet.
+4. Run all SQL files in `supabase/migrations/` in order. The migrations create wallets on auth-user creation and enable read-own-wallet policies.
+5. To award points, a trusted server must insert a verified match result into `torcheg_verified_match_results` using a server-side `service_role` secret. The browser intentionally cannot publish match outcomes; current realtime game state is a client broadcast and is not proof of a win. Do not expose service-role credentials to Vite. Until a trusted match-result backend is deployed, the wallet can load and shop purchases can work, but game wins cannot safely earn points.
 
----
-
-### Option 3: GitHub Pages
+## Build and hosting
 
 ```bash
-# Add to package.json homepage
-"homepage": "https://yourusername.github.io/chetranj"
-
-# Deploy
+npm ci
 npm run build
-npm run deploy
 ```
 
----
+Deploy the generated `dist/` output. `vercel.json` and `netlify.toml` provide SPA route fallback configuration. Add the environment variables to each host before building/deploying.
 
-## Setting Up Supabase (Required for Multiplayer)
+## Current multiplayer limits
 
-### 1. Create Supabase Project
-1. Go to [supabase.com](https://supabase.com)
-2. Click "New Project"
-3. Name it "chetranj"
-4. Copy your `Project URL` and `anon public` key
-
-### 2. Create Database Tables
-Go to **SQL Editor** in Supabase and run:
-
-```sql
--- Rooms table
-CREATE TABLE rooms (
-  id TEXT PRIMARY KEY,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  status TEXT DEFAULT 'waiting',
-  player_white TEXT,
-  player_black TEXT,
-  game_state TEXT,
-  moves TEXT DEFAULT '[]'
-);
-
--- Enable Realtime
-ALTER PUBLICATION supabase_realtime ADD TABLE rooms;
-
--- Create a simple public table for signaling (if needed)
-CREATE TABLE room_signaling (
-  room_id TEXT PRIMARY KEY,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  message JSONB
-);
-ALTER PUBLICATION supabase_realtime ADD TABLE room_signaling;
-```
-
-### 3. Add Environment Variables
-
-Create `.env.local` file:
-```
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
-
----
-
-## Playing with Friends
-
-### After Deployment:
-
-1. **Create a Game:**
-   - Open the deployed site
-   - Click "Create Game"
-   - Copy the unique URL (e.g., `https://your-site.com/room/abc123`)
-
-2. **Send to Friend:**
-   - Send the URL to your friend
-   - When they open it, they'll automatically join your room
-
-3. **Play:**
-   - First player picks White/Black
-   - Second player gets the remaining color
-   - Game starts! 🎲
-
----
-
-## Architecture Overview
-
-```
-┌─────────────────────────────────────────────────┐
-│                  Your Deploy                     │
-│         (Vercel/Netlify/Firebase)               │
-└─────────────────────┬───────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────┐
-│              Supabase Realtime                  │
-│         (Room sync, moves, chat)                │
-└─────────────────────────────────────────────────┘
-```
-
----
-
-## Troubleshooting
-
-### "Failed to connect to room"
-- Check Supabase credentials in `.env`
-- Make sure database tables are created
-- Check Supabase project is active (not paused)
-
-### "Moves not syncing"
-- Make sure Realtime is enabled on the tables
-- Check browser console for errors
-
-### "Music not playing"
-- Browser autoplay policies require user interaction first
-- Music starts after you click "Create Game" or "Join Game"
-
-
-## Torcheg accounts and wallet setup
-
-Run `supabase/migrations/20261211000000_torcheg_wallet.sql` in the Supabase SQL Editor. It creates account wallets and inventory, enables own-wallet read policies, and adds database functions for once-per-room game rewards and shop purchases.
-
-In Supabase Dashboard:
-
-1. Under **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins** so players can join as guests.
-2. Enable **Allow manual linking** so a guest can connect a Google identity without losing its wallet.
-3. Create a Google OAuth Web client. Add the deployed site origin and `http://localhost:5173` as JavaScript origins. Add the callback URL shown on the Supabase Google provider page as an authorized redirect URI, then enter the Google client ID and secret in Supabase.
-4. Under **Authentication → URL Configuration**, add your deployed site URL and `/account` to the allowed redirect URLs. Add `http://localhost:5173/account` for local development.
-5. Redeploy with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
-
-Players can link a guest identity to Google from the Torcheg account page to keep that wallet across devices. Do not expose a Google client secret or Supabase service-role key in frontend environment variables. Room radio accepts YouTube video URLs.
+Room state and YouTube track URLs are exchanged with Supabase Realtime broadcasts. They are not persisted room records, server-authoritative game state, synchronized media playback, or anti-cheat protection. Do not use the current rooms for ranked play or trusted reward settlement. Spotify URLs are not supported.
