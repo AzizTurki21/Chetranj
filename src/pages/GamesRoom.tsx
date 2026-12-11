@@ -128,9 +128,12 @@ export const GamesRoom: React.FC = () => {
     const hand = [...currentHand];
     const card = hand.find((c) => c.id === chosenCard);
     if (!card) return;
-    const selected = (sharedState.table as Card[]).filter((c: Card) => picked.includes(c.id));
+    const tableCards = sharedState.table as Card[];
+    const selected = tableCards.filter((c: Card) => picked.includes(c.id));
+    const captureOptions = combinations(tableCards, card.rank);
     const validCapture = selected.length > 0 && selected.reduce((sum: number, c: Card) => sum + c.rank, 0) === card.rank;
     if (picked.length && !validCapture) { setNotice('Choose cards that add up to the card in your hand.'); return; }
+    if (!validCapture && captureOptions.length) { setNotice('You have a capture available; choose table cards that add up to your card.'); return; }
     const table = [...sharedState.table] as Card[];
     const captures = sharedState.captures.map((list: Card[]) => [...list]);
     if (validCapture) {
