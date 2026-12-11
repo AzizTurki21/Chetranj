@@ -145,8 +145,9 @@ Run `supabase/migrations/20261211000000_torcheg_wallet.sql` in the Supabase SQL 
 In Supabase Dashboard:
 
 1. Under **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins** so players can join as guests.
-2. Configure **Google** as an OAuth provider with a Google OAuth client ID and secret.
-3. Under **Authentication → URL Configuration**, add your deployed site URL and `https://your-site.example/account` to the allowed redirect URLs. Add `http://localhost:5173/account` for local development.
-4. Redeploy with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
+2. Enable **Allow manual linking** so a guest can connect a Google identity without losing its wallet.
+3. Create a Google OAuth Web client. Add the deployed site origin and `http://localhost:5173` as JavaScript origins. Add the callback URL shown on the Supabase Google provider page as an authorized redirect URI, then enter the Google client ID and secret in Supabase.
+4. Under **Authentication → URL Configuration**, add your deployed site URL and `/account` to the allowed redirect URLs. Add `http://localhost:5173/account` for local development.
+5. Redeploy with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
 
 Players can link a guest identity to Google from the Torcheg account page to keep that wallet across devices. Do not expose a Google client secret or Supabase service-role key in frontend environment variables. Room radio accepts YouTube video URLs.
