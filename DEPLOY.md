@@ -149,4 +149,4 @@ In Supabase Dashboard:
 3. Under **Authentication → URL Configuration**, add your deployed site URL and `https://your-site.example/account` to the allowed redirect URLs. Add `http://localhost:5173/account` for local development.
 4. Redeploy with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
 
-Players can link a guest identity to Google from the Torcheg account page to keep that wallet across devices. Do not expose a Google client secret or Supabase service-role key in frontend environment variables. Spotify links are not supported; room radio accepts YouTube video URLs.
+Players can link a guest identity to Google from the Torcheg account page to keep that wallet across devices. Do not expose a Google client secret or Supabase service-role key in frontend environment variables. Room radio accepts YouTube video URLs.
