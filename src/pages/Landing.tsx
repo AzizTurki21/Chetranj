@@ -39,8 +39,8 @@ const games = [
     localName: 'Dama',
     detail: 'Line up your next capture.',
     icon: '◉',
-    status: 'COMING SOON',
-    live: false,
+    status: 'PLAY NOW',
+    live: true,
     accent: 'from-[#68764e]/25 to-[#35432f]/10',
   },
   {
@@ -189,7 +189,7 @@ export const Landing: React.FC = () => {
               <p className="mt-1 text-xs uppercase tracking-[.15em] text-[#d2ad80]/70">{game.localName}</p>
               <p className="mt-3 min-h-10 text-sm leading-5 text-[#c5b29d]">{game.detail}</p>
               {game.live ? (
-                <button onClick={handleCreate} disabled={busy} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">
+                <button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">
                   Open a table <ArrowRight size={15} />
                 </button>
               ) : (
@@ -210,7 +210,7 @@ export const Landing: React.FC = () => {
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-[#d3a66b]/20 bg-black/10 px-3 py-3 text-xs text-[#aa9985]">
-            <Radio size={15} className="text-[#d5a367]" /> Shared YouTube and Spotify queue — coming soon
+            <Radio size={15} className="text-[#d5a367]" /> Paste a YouTube or Spotify link after you open a room
           </div>
         </div>
 
