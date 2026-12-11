@@ -1,12 +1,14 @@
 # Torcheg ☕♟️
 
-Torcheg is a Tunisian games café for playing with friends. The café lobby features chess, chkobba, dama, and rami; chess rooms are playable today, while the other game tables, shared room radio, points, and shop are planned next steps.
+Torcheg is a Tunisian games café for playing with friends. It currently has multiplayer chess, Dama, Chkobba, and Rami rooms, room-shared YouTube/Spotify links, win points, and a small shop for stickers and soundboard reactions.
 
 ## Play with a friend
 
-1. Create a chess table.
-2. Copy the room link and send it to your friend.
-3. Your friend opens the same link and gets the other color.
+1. Create a room from a game card.
+2. Copy the room URL and send it to your friend.
+3. Your friend opens the same link to join the room.
+
+Chess uses the existing color selection flow. Dama, Chkobba, and Rami use the room's Supabase Realtime channel.
 
 ## Built with
 
@@ -22,4 +24,4 @@ React, TypeScript, Vite, React Router, chess.js, react-chessboard, Supabase, and
 
 Use a Supabase publishable key for the browser app. Do not put a Supabase secret or service-role key in a `VITE_` variable.
 
-Build and preview locally with `npm run build` and `npm run preview`.
+Match points and shop purchases currently live in browser local storage. Account-backed wallets and authoritative score verification require a user profile and server-side validation.
