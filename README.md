@@ -1,14 +1,10 @@
-# Chetranj ♟️☕
+# Torcheg ☕♟️
 
-Chetranj is a multiplayer chess game inspired by an old Tunisian café: chess over coffee, familiar voices, and music in the background.
-
-The current version has room-based play, automatic color assignment, live move syncing, warm wood-inspired styling, and an in-app music player. The broader café atmosphere is something I plan to keep building out.
-
-**Play:** [genuine-pastelito-4babe7.netlify.app](https://genuine-pastelito-4babe7.netlify.app)
+Torcheg is a Tunisian games café for playing with friends. The café lobby features chess, chkobba, dama, and rami; chess rooms are playable today, while the other game tables, shared room radio, points, and shop are planned next steps.
 
 ## Play with a friend
 
-1. Create a room and choose White or Black.
+1. Create a chess table.
 2. Copy the room link and send it to your friend.
 3. Your friend opens the same link and gets the other color.
 
@@ -27,7 +23,3 @@ React, TypeScript, Vite, React Router, chess.js, react-chessboard, Supabase, and
 Use a Supabase publishable key for the browser app. Do not put a Supabase secret or service-role key in a `VITE_` variable.
 
 Build and preview locally with `npm run build` and `npm run preview`.
-
----
-
-© reserved to MAT
