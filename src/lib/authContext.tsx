@@ -46,6 +46,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshWallet = useCallback(async () => {
     if (!user || !isSupabaseConfigured()) { setPoints(0); setInventory([]); return; }
+    setPoints(0);
+    setInventory([]);
     setWalletLoading(true);
     const [walletResult, itemsResult] = await Promise.all([
       supabase.from('torcheg_wallets').select('points').eq('user_id', user.id).maybeSingle(),
@@ -73,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogle = useCallback(async () => {
     setError('');
-    if (!isSupabaseConfigured()) throw new Error('Supabase is not configured.');
+    if (!isSupabaseConfigured()) { const message = 'Supabase is not configured.'; setError(message); throw new Error(message); }
     const redirectTo = `${window.location.origin}/account`;
     if (user?.is_anonymous) {
       const { data, error: linkError } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } });
