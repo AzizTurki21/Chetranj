@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Crown, Music2, Send, ShoppingBag, Volume2 } from 'lucide-react';
+import { ArrowLeft, Crown, ShoppingBag, Volume2 } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
 
 type Card = { id: string; rank: number; suit: string };
@@ -54,7 +54,7 @@ export const GamesRoom: React.FC = () => {
   const { roomId, game: slug = 'chkobba' } = useParams();
   const game = slug === 'dama' || slug === 'rami' ? slug : 'chkobba';
   const title = game === 'dama' ? 'Dama' : game === 'rami' ? 'Rami' : 'Chkobba';
-  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, musicTrack, setMusicTrack, joinRoom } = useGame();
+  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom } = useGame();
   const navigate = useNavigate();
   const [picked, setPicked] = useState<string[]>([]);
   const [chosenCard, setChosenCard] = useState<string | null>(null);
@@ -286,13 +286,6 @@ export const GamesRoom: React.FC = () => {
         </div>
       </div>
       {sharedState.reaction && Date.now() - sharedState.reaction.at < 2800 && <div className={`fixed top-24 z-30 rounded-2xl bg-[#d49a5d] px-5 py-4 text-3xl text-[#25170e] shadow-2xl ${sharedState.reaction.from === me ? 'right-8' : 'left-8'}`}>{sharedState.reaction.item === 'sticker' ? '☕✨' : '🔊🎺'}</div>}
-
-      <div className="fixed bottom-20 right-4 z-40 w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-[#d6aa76]/20 bg-[#1b1410]/95 p-4 shadow-2xl backdrop-blur">
-        <label className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wider text-[#d3a66b]"><Music2 size={15} /> Room soundtrack</label>
-        <div className="flex gap-2"><input value={musicTrack} onChange={(e) => setMusicTrack(e.target.value)} placeholder="Paste YouTube or Spotify URL" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none focus:border-[#d3a66b]" /><button onClick={() => { setNotice('Soundtrack link shared with this room.'); window.setTimeout(() => setNotice(''), 2500); }} className="rounded-lg bg-[#c78348] px-3 text-xs text-black"><Send size={14} /></button></div>
-        <p className="mt-2 text-[10px] text-[#99836a]">Each player starts playback locally. Spotify may ask you to sign in; YouTube allows audio/video embeds.</p>
-        {musicTrack && <iframe title="Room soundtrack" src={musicTrack.includes('spotify') ? musicTrack.replace('open.spotify.com/', 'open.spotify.com/embed/') : musicTrack.includes('youtube.com') ? musicTrack.replace('watch?v=', 'embed/') : musicTrack.replace('youtu.be/', 'www.youtube.com/embed/')} className="mt-3 h-20 w-full rounded-lg border-0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />}
-      </div>
 
       {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="w-full max-w-md rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">Torcheg shop</div><div className="mb-5 text-sm text-[#a28d72]">Your balance: {points} café points · earned on this device</div>{[{ id: 'sticker', name: 'Coffee sticker pack', price: 20 }, { id: 'sound', name: 'Tiny soundboard', price: 35 }].map((item) => <div key={item.id} className="mb-3 flex items-center justify-between rounded-xl border border-white/10 p-4"><div><div>{item.name}</div><div className="text-xs text-[#a28d72]">{item.price} points</div></div><button disabled={owned.includes(item.id) || points < item.price} onClick={() => { const next = [...owned, item.id]; setOwned(next); localStorage.setItem('torcheg_items', JSON.stringify(next)); const balance = points - item.price; setPoints(balance); localStorage.setItem('torcheg_points', String(balance)); }} className="rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{owned.includes(item.id) ? 'Owned' : 'Buy'}</button></div>)}<button onClick={() => setShopOpen(false)} className="mt-3 text-sm text-[#d3a66b]">Close</button></div></div>}
     </main>
