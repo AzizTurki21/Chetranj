@@ -1,125 +1,52 @@
-import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Music2, Play, Send, X } from 'lucide-react';
+import { useGame } from '../lib/gameContext';
 
-const YOUTUBE_VIDEO_ID = 'kzF96gR1diQ';
-
+function getYouTubeEmbed(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+    const youtubeHost = parsed.hostname === 'youtu.be' || parsed.hostname === 'youtube.com' || parsed.hostname.endsWith('.youtube.com');
+    if (!youtubeHost) return null;
+    const id = parsed.hostname === 'youtu.be'
+      ? parsed.pathname.slice(1)
+      : parsed.searchParams.get('v') || parsed.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
+    if (!id || !/^[\w-]{6,}$/.test(id)) return null;
+    return `https://www.youtube-nocookie.com/embed/${id}?rel=0`;
+  } catch { return null; }
+}
 export const MusicPlayer: React.FC = () => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [volume] = useState(0.3);
-  const [isReady, setIsReady] = useState(false);
-  const playerRef = useRef<any>(null);
+  const { musicTrack, setMusicTrack, roomId } = useGame();
+  const [input, setInput] = useState(musicTrack);
+  const [open, setOpen] = useState(Boolean(musicTrack));
+  const [error, setError] = useState('');
+  const embed = useMemo(() => getYouTubeEmbed(musicTrack), [musicTrack]);
 
-  // Load YouTube IFrame API
-  useEffect(() => {
-    // Check if script already exists
-    if ((window as any).YT) {
-      initPlayer();
-      return;
-    }
+  useEffect(() => { setInput(musicTrack); if (musicTrack) setOpen(true); }, [musicTrack]);
 
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    const firstScriptTag = document.getElementsByTagName('script')[0];
-    firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-
-    (window as any).onYouTubeIframeAPIReady = initPlayer;
-
-    function initPlayer() {
-      if (playerRef.current) return;
-      
-      playerRef.current = new (window as any).YT.Player('youtube-player', {
-        videoId: YOUTUBE_VIDEO_ID,
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          rel: 0,
-          showinfo: 0,
-          loop: 1,
-          playlist: YOUTUBE_VIDEO_ID,
-        },
-        events: {
-          onReady: () => {
-            setIsReady(true);
-            playerRef.current?.setVolume(volume * 100);
-          },
-          onStateChange: (event: any) => {
-            // -1 = unstarted, 0 = ended, 1 = playing, 2 = paused, 3 = buffering, 5 = video cued
-            if (event.data === 1) {
-              setIsPlaying(true);
-            } else if (event.data === 2) {
-              setIsPlaying(false);
-            }
-          }
-        }
-      });
-    }
-
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.destroy();
-        playerRef.current = null;
-      }
-    };
-  }, []);
-
-  // Update volume when changed
-  useEffect(() => {
-    if (playerRef.current && isReady) {
-      playerRef.current.setVolume(isMuted ? 0 : volume * 100);
-    }
-  }, [volume, isMuted, isReady]);
-
-  const togglePlay = () => {
-    if (!playerRef.current || !isReady) return;
-    
-    if (isPlaying) {
-      playerRef.current.pauseVideo();
-    } else {
-      playerRef.current.playVideo();
-    }
-    setIsPlaying(!isPlaying);
+  const shareTrack = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!getYouTubeEmbed(input.trim())) { setError('Paste a valid YouTube video link.'); return; }
+    setError('');
+    setMusicTrack(input.trim());
+    setOpen(true);
   };
 
-  // Auto-play when component mounts (for game start)
-  useEffect(() => {
-    if (isReady && playerRef.current && !isPlaying) {
-      playerRef.current.playVideo();
-      setIsPlaying(true);
-    }
-  }, [isReady]);
-
   return (
-    <div className="fixed bottom-4 left-4 z-50 bg-black/80 backdrop-blur-md text-amber-100 p-3 rounded-xl border border-amber-900/50 shadow-2xl flex items-center gap-4 w-72">
-      {/* Hidden YouTube Player */}
-      <div className="hidden">
-        <div id="youtube-player"></div>
+    <aside className="fixed bottom-4 left-4 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/95 text-[#f4ead8] shadow-2xl backdrop-blur">
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
+        <div className="flex items-center gap-2 text-sm"><Music2 size={16} className="text-[#d6aa76]" /><span className="font-medium">Room radio</span><span className="text-[10px] text-[#927d65]">{roomId ? 'shared in this room' : 'set a room soundtrack'}</span></div>
+        <button onClick={() => setOpen(!open)} className="rounded-md p-1 text-[#a28d72] hover:bg-white/10" aria-label={open ? 'Collapse music player' : 'Open music player'}>{open ? <X size={15} /> : <Play size={15} />}</button>
       </div>
-      
-      <div className="flex flex-col flex-1 min-w-0">
-        <span className="text-xs text-amber-400 font-medium">Now Playing</span>
-        <span className="text-sm truncate font-serif">Kahweji ydour</span>
-        <span className="text-[10px] text-amber-500/70 truncate">♫ Audio</span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button 
-          onClick={togglePlay} 
-          className="p-2 hover:bg-white/10 rounded-full transition active:scale-95"
-          disabled={!isReady}
-        >
-          {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-        </button>
-        <button 
-          onClick={() => setIsMuted(!isMuted)} 
-          className="p-2 hover:bg-white/10 rounded-full transition"
-        >
-          {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
-      </div>
-    </div>
+      {open && <div className="p-3">
+        <form onSubmit={shareTrack} className="flex gap-2">
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={roomId ? "YouTube video URL" : "Open a room to share a track"} aria-label="YouTube video URL" disabled={!roomId} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60" />
+          <button type="submit" disabled={!roomId} className="rounded-lg bg-[#c78348] px-3 text-[#25170e] disabled:opacity-40" aria-label="Share soundtrack"><Send size={14} /></button>
+        </form>
+        {error && <p className="mt-2 text-xs text-[#e09d83]">{error}</p>}
+        {embed && <div className="mt-3 overflow-hidden rounded-lg"><iframe title="YouTube room soundtrack" src={embed} className="h-[152px] w-full border-0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" /></div>}
+        <p className="mt-2 text-[10px] leading-4 text-[#927d65]">The link syncs with room members. Each listener starts playback in their own player.</p>
+      </div>}
+    </aside>
   );
 };

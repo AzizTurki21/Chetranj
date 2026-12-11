@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { Chess } from 'chess.js';
 import { v4 as uuidv4 } from 'uuid';
-import { supabase, isSupabaseConfigured } from './supabase';
+import { isSupabaseConfigured, requireSupabase } from './supabase';
 
 interface GameContextType {
   game: Chess;
@@ -19,6 +19,10 @@ interface GameContextType {
   opponentConnected: boolean;
   canPickColor: boolean;
   multiplayerConfigured: boolean;
+  sharedState: any;
+  setSharedState: (state: any) => void;
+  musicTrack: string;
+  setMusicTrack: (track: string) => void;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -33,6 +37,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [canPickColor, setCanPickColor] = useState(false);
   const [opponentConnected, setOpponentConnected] = useState(false);
   const [status, setStatus] = useState('waiting'); // waiting, playing
+  const [sharedState, setSharedStateValue] = useState<any>(null);
+  const [musicTrack, setMusicTrackValue] = useState('');
+  const sharedStateRef = useRef<any>(null);
+  const musicTrackRef = useRef('');
+  const canPickColorRef = useRef(canPickColor);
+  useEffect(() => { sharedStateRef.current = sharedState; musicTrackRef.current = musicTrack; canPickColorRef.current = canPickColor; }, [sharedState, musicTrack, canPickColor]);
   
   useEffect(() => {
     localStorage.setItem('chetranj_pid', playerId);
@@ -40,9 +50,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sync with Supabase if configured
   useEffect(() => {
-    if (!roomId || !isSupabaseConfigured()) return;
+    if (!roomId || !isSupabaseConfigured) return;
+    const client = requireSupabase();
 
-    const channel = supabase.channel(`room:${roomId}`, {
+    const channel = client.channel(`room:${roomId}`, {
       config: {
         presence: {
           key: playerId,
@@ -51,6 +62,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     channel
+      .on('broadcast', { event: 'game_state' }, ({ payload }) => { sharedStateRef.current = payload.state; setSharedStateValue(payload.state); })
+      .on('broadcast', { event: 'music_track' }, ({ payload }) => { musicTrackRef.current = payload.track || ''; setMusicTrackValue(payload.track || ''); })
       .on('broadcast', { event: 'move' }, ({ payload }) => {
         const newGame = new Chess(payload.fen);
         setGame(newGame);
@@ -81,6 +94,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   setOpponentConnected(count > 1);
   if (count > 1) setStatus('playing');
+  if (count > 1 && canPickColorRef.current) {
+    if (sharedStateRef.current) channel.send({ type: 'broadcast', event: 'game_state', payload: { state: sharedStateRef.current } });
+    if (musicTrackRef.current) channel.send({ type: 'broadcast', event: 'music_track', payload: { track: musicTrackRef.current } });
+  }
 
   // CRITICAL: If I am the host and I have a color, 
   // broadcast it so the newcomer knows what color THEY are.
@@ -116,7 +133,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       if (channelRef.current === channel) channelRef.current = null;
-      supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, [roomId, playerId]);
 
@@ -128,6 +145,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     colorRef.current = null;
     setColor(null);
     setGame(new Chess());
+    setSharedStateValue(null);
+    sharedStateRef.current = null;
+    setMusicTrackValue('');
+    musicTrackRef.current = '';
     setOpponentConnected(false);
     setStatus('waiting');
     return newRoomId;
@@ -139,6 +160,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     colorRef.current = null;
     setColor(null);
     setGame(new Chess());
+    setSharedStateValue(null);
+    sharedStateRef.current = null;
+    setMusicTrackValue('');
+    musicTrackRef.current = '';
     setOpponentConnected(false);
   }
   setRoomId(id);
@@ -148,7 +173,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Supabase) we keep the old hotseat behaviour of giving the second player
   // black so the first player is always white.
   setStatus('waiting');
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseConfigured) {
       if (!color) setColor('b'); // second player on the same device
       setStatus('playing');
   }
@@ -157,12 +182,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const pickColor = (c: 'w' | 'b') => {
     // In online rooms only the room creator chooses; the joiner receives the
     // opposite side from the creator's subscribed room channel.
-    if (isSupabaseConfigured() && !canPickColor) return;
+    if (isSupabaseConfigured && !canPickColor) return;
     if (color !== null) return;
 
     colorRef.current = c;
     setColor(c);
-    if (isSupabaseConfigured() && roomId && channelRef.current) {
+    if (isSupabaseConfigured && roomId && channelRef.current) {
       channelRef.current.send({
         type: 'broadcast',
         event: 'color_picked',
@@ -182,7 +207,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (result) {
         setGame(gameCopy);
         
-        if (isSupabaseConfigured() && roomId && channelRef.current) {
+        if (isSupabaseConfigured && roomId && channelRef.current) {
             channelRef.current.send({
                 type: 'broadcast',
                 event: 'move',
@@ -202,6 +227,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setGame(newGame);
   };
 
+  const setSharedState = (state: any) => {
+    sharedStateRef.current = state;
+    setSharedStateValue(state);
+    if (isSupabaseConfigured && roomId && channelRef.current) {
+      channelRef.current.send({ type: 'broadcast', event: 'game_state', payload: { state } });
+    }
+  };
+  const setMusicTrack = (track: string) => {
+    musicTrackRef.current = track;
+    setMusicTrackValue(track);
+    if (isSupabaseConfigured && roomId && channelRef.current) {
+      channelRef.current.send({ type: 'broadcast', event: 'music_track', payload: { track } });
+    }
+  };
+
   const value = {
     game,
     roomId,
@@ -217,7 +257,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetGame,
     opponentConnected,
     canPickColor,
-    multiplayerConfigured: Boolean(isSupabaseConfigured())
+    multiplayerConfigured: isSupabaseConfigured,
+    sharedState,
+    setSharedState,
+    musicTrack,
+    setMusicTrack
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
