@@ -39,6 +39,11 @@ create trigger torcheg_new_user_wallet
 after insert on auth.users
 for each row execute function public.torcheg_create_wallet();
 
+-- Give existing Supabase users a zero-balance wallet too.
+insert into public.torcheg_wallets (user_id)
+select id from auth.users
+on conflict (user_id) do nothing;
+
 alter table public.torcheg_wallets enable row level security;
 alter table public.torcheg_wallet_items enable row level security;
 alter table public.torcheg_game_awards enable row level security;
