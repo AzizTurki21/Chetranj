@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Crown, ShoppingBag, Volume2 } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
+import { useAuth } from '../lib/authContext';
 
 type Card = { id: string; rank: number; suit: string };
 type State = Record<string, any>;
@@ -55,13 +56,13 @@ export const GamesRoom: React.FC = () => {
   const game = slug === 'dama' || slug === 'rami' ? slug : 'chkobba';
   const title = game === 'dama' ? 'Dama' : game === 'rami' ? 'Rami' : 'Chkobba';
   const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom } = useGame();
+  const { points, inventory, walletLoading, awardWin, buyItem, error: walletError } = useAuth();
   const navigate = useNavigate();
   const [picked, setPicked] = useState<string[]>([]);
   const [chosenCard, setChosenCard] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const [owned, setOwned] = useState<string[]>(() => JSON.parse(localStorage.getItem('torcheg_items') || '[]'));
-  const [points, setPoints] = useState(() => Number(localStorage.getItem('torcheg_points') || '0'));
+  const rewardAttempted = useRef(false);
   const me = canPickColor ? 0 : 1;
 
   useEffect(() => {
@@ -77,20 +78,14 @@ export const GamesRoom: React.FC = () => {
   }, [sharedState, canPickColor, game]);
 
   useEffect(() => {
-    if (sharedState?.winner !== null && sharedState?.winner !== undefined && sharedState?.winner === me && !sharedState.rewarded) {
-      const key = `torcheg_reward_${roomId}_${game}`;
-      if (!localStorage.getItem(key)) {
-        const next = points + 25;
-        setPoints(next);
-        localStorage.setItem('torcheg_points', String(next));
-        localStorage.setItem(key, '1');
-        setNotice('+25 café points — belle partie!');
-        const timer = window.setTimeout(() => setNotice(''), 3500);
-        setSharedState({ ...sharedState, rewarded: true });
-        return () => window.clearTimeout(timer);
-      }
-    }
-  }, [sharedState, me]);
+    if (rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
+    rewardAttempted.current = true;
+    awardWin(roomId, game).then((awarded) => {
+      if (awarded) setNotice('+25 café points — belle partie!');
+      setSharedState({ ...sharedState, rewarded: true });
+      window.setTimeout(() => setNotice(''), 3500);
+    }).catch(() => setNotice('Wallet unavailable. Check your account and Supabase setup.'));
+  }, [sharedState, me, awardWin, roomId, game, setSharedState]);
 
   const update = (next: State) => {
     setSharedState({ ...next, updatedAt: Date.now() });
@@ -282,14 +277,14 @@ export const GamesRoom: React.FC = () => {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? 'Your turn' : 'Waiting for opponent'}</span>
         <div className="flex items-center gap-2">
-          {owned.includes('sticker') && <button onClick={() => sendReaction('sticker')} className="rounded-lg border border-white/10 px-3 py-2 text-sm">☕ sticker</button>}
-          {owned.includes('sound') && <button onClick={() => sendReaction('sound')} className="rounded-lg border border-white/10 px-3 py-2 text-sm"><Volume2 size={15} className="inline" /> soundboard</button>}
+          {inventory.includes('sticker') && <button onClick={() => sendReaction('sticker')} className="rounded-lg border border-white/10 px-3 py-2 text-sm">☕ sticker</button>}
+          {inventory.includes('sound') && <button onClick={() => sendReaction('sound')} className="rounded-lg border border-white/10 px-3 py-2 text-sm"><Volume2 size={15} className="inline" /> soundboard</button>}
           <button onClick={() => setShopOpen(!shopOpen)} className="rounded-lg border border-[#e5c99c]/10 px-3 py-2 text-sm"><ShoppingBag size={15} className="mr-1 inline" />{points} pts</button>
         </div>
       </div>
       {sharedState.reaction && Date.now() - sharedState.reaction.at < 2800 && <div className={`fixed top-24 z-30 rounded-2xl bg-[#d49a5d] px-5 py-4 text-3xl text-[#25170e] shadow-2xl ${sharedState.reaction.from === me ? 'right-8' : 'left-8'}`}>{sharedState.reaction.item === 'sticker' ? '☕✨' : '🔊🎺'}</div>}
 
-      {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="w-full max-w-md rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">Torcheg shop</div><div className="mb-5 text-sm text-[#a28d72]">Your balance: {points} café points · earned on this device</div>{[{ id: 'sticker', name: 'Coffee sticker pack', price: 20 }, { id: 'sound', name: 'Tiny soundboard', price: 35 }].map((item) => <div key={item.id} className="mb-3 flex items-center justify-between rounded-xl border border-white/10 p-4"><div><div>{item.name}</div><div className="text-xs text-[#a28d72]">{item.price} points</div></div><button disabled={owned.includes(item.id) || points < item.price} onClick={() => { const next = [...owned, item.id]; setOwned(next); localStorage.setItem('torcheg_items', JSON.stringify(next)); const balance = points - item.price; setPoints(balance); localStorage.setItem('torcheg_points', String(balance)); }} className="rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{owned.includes(item.id) ? 'Owned' : 'Buy'}</button></div>)}<button onClick={() => setShopOpen(false)} className="mt-3 text-sm text-[#d3a66b]">Close</button></div></div>}
+      {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="w-full max-w-md rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">Torcheg shop</div><div className="mb-5 text-sm text-[#a28d72]">Your account balance: {points} café points</div>{[{ id: 'sticker', name: 'Coffee sticker pack', price: 20 }, { id: 'sound', name: 'Tiny soundboard', price: 35 }].map((item) => <div key={item.id} className="mb-3 flex items-center justify-between rounded-xl border border-white/10 p-4"><div><div>{item.name}</div><div className="text-xs text-[#a28d72]">{item.price} points</div></div><button disabled={inventory.includes(item.id) || points < item.price || walletLoading} onClick={() => { void buyItem(item.id).catch(() => undefined); }} className="rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{inventory.includes(item.id) ? 'Owned' : 'Buy'}</button></div>)}{walletError && <p className="mt-3 text-xs text-[#f0b5a4]">{walletError}</p>}<button onClick={() => setShopOpen(false)} className="mt-3 text-sm text-[#d3a66b]">Close</button></div></div>}
     </main>
   );
 };
