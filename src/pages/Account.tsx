@@ -32,7 +32,7 @@ export const Account: React.FC = () => {
             <button disabled={busy} onClick={() => void run(signInWithGoogle)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c78348] px-4 py-4 font-semibold text-[#24160f] disabled:opacity-50"><LogIn size={17} /> Continue with Google</button>
           </div>
         )}
-        {user?.is_anonymous && <p className="mt-4 flex items-center gap-2 text-xs text-[#d9c399]"><CheckCircle2 size={15} /> Link Google before changing devices to keep this guest wallet.</p>}
+        {user?.is_anonymous && <p className="mt-4 flex items-center gap-2 text-xs text-[#d9c399]"><CheckCircle2 size={15} /> Link Google before signing out, clearing browser data, or switching devices to keep this guest wallet.</p>}
         {error && <p role="alert" className="mt-5 rounded-xl border border-[#b45d4c]/30 bg-[#5b2b24]/30 p-3 text-sm text-[#f0b5a4]">{error}</p>}
         <p className="mt-6 text-xs leading-5 text-[#88745e]">Google sign-in requires the Google provider and redirect URL to be enabled in your Supabase Auth settings. Guest sign-in requires anonymous sign-ins to be enabled.</p>
       </section>
