@@ -170,6 +170,7 @@ export const GamesRoom: React.FC = () => {
     if (locked || sharedState.phase !== 'discard') return;
     const hands = sharedState.hands.map((h: Card[]) => [...h]);
     const melds = sharedState.melds.map((m: Card[][]) => [...m]);
+    const discard = [...sharedState.discard];
     if (meldIds.length) {
       const selectedMeld = hands[me].filter((c: Card) => meldIds.includes(c.id));
       if (!isMeld(selectedMeld)) { setNotice('A meld needs three matching ranks or three cards in a same-suit run.'); return; }
@@ -177,15 +178,13 @@ export const GamesRoom: React.FC = () => {
       hands[me] = hands[me].filter((c: Card) => !meldIds.includes(c.id));
     }
     if (hands[me].length) {
-      if (!discardId || !hands[me].some((c: Card) => c.id === discardId)) { setNotice('Optional meld: select 3+ cards above, then click the discard that ends your turn.'); return; }
+      if (!discardId || !hands[me].some((c: Card) => c.id === discardId)) { setNotice('Choose one card to discard, or select a meld and then a discard.'); return; }
       const card = hands[me].find((c: Card) => c.id === discardId);
       hands[me] = hands[me].filter((c: Card) => c.id !== discardId);
-      const discard = [...sharedState.discard, card];
+      discard.push(card);
     }
     const winner = hands[me].length === 0 ? me : null;
-    const discard = [...sharedState.discard];
-    if (sharedState.phase === 'discard' && discardId && hands[me].some((c: Card) => c.id === discardId)) { /* discard handled below */ }
-    update({ ...sharedState, hands, melds, discard: sharedState.discard, phase: 'draw', turn: 1 - me, winner });
+    update({ ...sharedState, hands, melds, discard, phase: 'draw', turn: 1 - me, winner });
   }
 
   function sendReaction(item: string) {
