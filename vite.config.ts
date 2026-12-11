@@ -15,4 +15,11 @@ export default defineConfig({
     },
   },
   base: "/",
+  // Supabase's configured local auth callback uses localhost:3000.
+  // Keep the dev server on that exact port so email confirmation links
+  // return to a running Torcheg app instead of an unused address.
+  server: {
+    port: 3000,
+    strictPort: true,
+  },
 });

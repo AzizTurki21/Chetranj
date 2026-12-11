@@ -22,6 +22,10 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const authErrorMessage = (message: string) => message.toLowerCase().includes('unsupported provider')
+  ? 'Google sign-in is disabled in this Supabase project. Enable the Google provider and add its OAuth client ID and secret in Supabase Authentication settings.'
+  : message;
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,12 +93,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const redirectTo = `${window.location.origin}/account`;
     if (user?.is_anonymous) {
       const { data, error: linkError } = await requireSupabase().auth.linkIdentity({ provider: 'google', options: { redirectTo } });
-      if (linkError) { setError(linkError.message); throw linkError; }
+      if (linkError) { setError(authErrorMessage(linkError.message)); throw linkError; }
       if (data.url) window.location.assign(data.url);
       return;
     }
     const { error: oauthError } = await requireSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-    if (oauthError) { setError(oauthError.message); throw oauthError; }
+    if (oauthError) { setError(authErrorMessage(oauthError.message)); throw oauthError; }
   }, [user]);
 
   const createEmailAccount = useCallback(async (email: string, password: string) => {
