@@ -19,6 +19,10 @@ interface GameContextType {
   opponentConnected: boolean;
   canPickColor: boolean;
   multiplayerConfigured: boolean;
+  sharedState: any;
+  setSharedState: (state: any) => void;
+  musicTrack: string;
+  setMusicTrack: (track: string) => void;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -33,6 +37,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [canPickColor, setCanPickColor] = useState(false);
   const [opponentConnected, setOpponentConnected] = useState(false);
   const [status, setStatus] = useState('waiting'); // waiting, playing
+  const [sharedState, setSharedStateValue] = useState<any>(null);
+  const [musicTrack, setMusicTrackValue] = useState('');
   
   useEffect(() => {
     localStorage.setItem('chetranj_pid', playerId);
@@ -51,6 +57,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     channel
+      .on('broadcast', { event: 'game_state' }, ({ payload }) => setSharedStateValue(payload.state))
+      .on('broadcast', { event: 'music_track' }, ({ payload }) => setMusicTrackValue(payload.track || ''))
       .on('broadcast', { event: 'move' }, ({ payload }) => {
         const newGame = new Chess(payload.fen);
         setGame(newGame);
@@ -128,6 +136,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     colorRef.current = null;
     setColor(null);
     setGame(new Chess());
+    setSharedStateValue(null);
+    setMusicTrackValue('');
     setOpponentConnected(false);
     setStatus('waiting');
     return newRoomId;
@@ -139,6 +149,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     colorRef.current = null;
     setColor(null);
     setGame(new Chess());
+    setSharedStateValue(null);
+    setMusicTrackValue('');
     setOpponentConnected(false);
   }
   setRoomId(id);
@@ -202,6 +214,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setGame(newGame);
   };
 
+  const setSharedState = (state: any) => {
+    setSharedStateValue(state);
+    if (isSupabaseConfigured() && roomId && channelRef.current) {
+      channelRef.current.send({ type: 'broadcast', event: 'game_state', payload: { state } });
+    }
+  };
+  const setMusicTrack = (track: string) => {
+    setMusicTrackValue(track);
+    if (isSupabaseConfigured() && roomId && channelRef.current) {
+      channelRef.current.send({ type: 'broadcast', event: 'music_track', payload: { track } });
+    }
+  };
+
   const value = {
     game,
     roomId,
@@ -217,7 +242,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetGame,
     opponentConnected,
     canPickColor,
-    multiplayerConfigured: Boolean(isSupabaseConfigured())
+    multiplayerConfigured: Boolean(isSupabaseConfigured()),
+    sharedState,
+    setSharedState,
+    musicTrack,
+    setMusicTrack
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
