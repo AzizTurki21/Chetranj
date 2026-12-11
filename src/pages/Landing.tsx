@@ -30,8 +30,8 @@ const games = [
     localName: 'Chkobba',
     detail: 'A quick round of Tunisian cards.',
     icon: '🂡',
-    status: 'COMING SOON',
-    live: false,
+    status: 'PLAY NOW',
+    live: true,
     accent: 'from-[#8c4c48]/25 to-[#4a2929]/10',
   },
   {
@@ -66,6 +66,17 @@ export const Landing: React.FC = () => {
     try {
       const id = await createRoom();
       navigate(`/room/${id}/color`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateGame = async (game: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const id = await createRoom();
+      navigate(game === 'chess' ? `/room/${id}/color` : `/room/${id}/${game}`);
     } finally {
       setBusy(false);
     }
@@ -148,7 +159,7 @@ export const Landing: React.FC = () => {
             </div>
             <div className="mt-8 flex items-end justify-between gap-5">
               <p className="max-w-xs text-sm leading-6 text-[#c5b29d]">Chess is ready to play. Pick a side, send your room link, and settle it over a virtual coffee.</p>
-              <button onClick={handleCreate} disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#d49a5d] text-[#24160f] transition hover:scale-105 hover:bg-[#e2ae74] disabled:opacity-60" aria-label="Create chess table">
+              <button onClick={() => handleCreateGame('chess')} disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#d49a5d] text-[#24160f] transition hover:scale-105 hover:bg-[#e2ae74] disabled:opacity-60" aria-label="Create chess table">
                 <ArrowRight size={20} />
               </button>
             </div>
@@ -222,7 +233,7 @@ export const Landing: React.FC = () => {
       <section className="mt-8 rounded-2xl border border-[#e5c99c]/10 bg-[#17120e]/45 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
         <div>
           <div className="font-serif text-xl">Joining friends?</div>
-          <p className="mt-1 text-sm text-[#9f8c76]">Enter the code from their chess room link.</p>
+          <p className="mt-1 text-sm text-[#9f8c76]">Enter the code from their room link. This quick join opens chess; game links open their own table.</p>
         </div>
         <form onSubmit={handleJoin} className="mt-4 flex w-full max-w-md gap-2 sm:mt-0">
           <input
