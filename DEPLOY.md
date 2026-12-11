@@ -136,3 +136,17 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 ### "Music not playing"
 - Browser autoplay policies require user interaction first
 - Music starts after you click "Create Game" or "Join Game"
+
+
+## Torcheg accounts and wallet setup
+
+Run `supabase/migrations/20261211000000_torcheg_wallet.sql` in the Supabase SQL Editor. It creates account wallets and inventory, enables own-wallet read policies, and adds database functions for once-per-room game rewards and shop purchases.
+
+In Supabase Dashboard:
+
+1. Under **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins** so players can join as guests.
+2. Configure **Google** as an OAuth provider with a Google OAuth client ID and secret.
+3. Under **Authentication → URL Configuration**, add your deployed site URL and `https://your-site.example/account` to the allowed redirect URLs. Add `http://localhost:5173/account` for local development.
+4. Redeploy with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
+
+Players can link a guest identity to Google from the Torcheg account page to keep that wallet across devices. Do not expose a Google client secret or Supabase service-role key in frontend environment variables. Spotify links are not supported; room radio accepts YouTube video URLs.
