@@ -15,7 +15,7 @@ Players can enter as guests or sign in with Google. Guest wallets are stored in 
 1. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`.
 2. Run [the Torcheg wallet migration](supabase/migrations/20261211000000_torcheg_wallet.sql) in the Supabase SQL Editor.
 3. In Supabase Auth, enable anonymous sign-ins for guest play.
-4. To enable Gmail login, configure Google as an OAuth provider in Supabase Auth and add your deployed URL plus `/account` to the allowed redirect URLs.
+4. To enable Gmail login, configure a Google OAuth Web client and Supabase's Google provider, enable manual identity linking, and allow your deployed URL plus `/account` as a redirect.
 
 Use a Supabase publishable key for the browser app. Never put a Supabase secret or service-role key in a `VITE_` variable.
 
