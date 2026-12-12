@@ -51,6 +51,7 @@ const LudoPawn:React.FC<{color:(typeof colors)[number];className?:string}>=({col
 
 export const LudoRoom:React.FC=()=>{
   const {roomId}=useParams(); const location=useLocation(); const solo=location.pathname.startsWith('/solo/');
+  const difficulty=new URLSearchParams(location.search).get('difficulty')||'medium';
   const {sharedState,setSharedState,joinRoom,canPickColor,multiplayerConfigured,roomPlayers,playerId}=useGame();
   const {language,t}=useLanguage(); const navigate=useNavigate();
   const {inventory,points}=useAuth();
@@ -105,11 +106,19 @@ export const LudoRoom:React.FC=()=>{
       if(state.dice===null){roll(true);return;}
       const options=state.tokens[1].map((p,i)=>({p,i})).filter(({p})=>p<0?state.dice===6:p+state.dice!<=57);
       if(!options.length){update({...state,turn:0,dice:null});return;}
-      const nextToFinish=options.find(({p})=>p>=0&&p+state.dice!>=57);
-      const selected=nextToFinish||options[Math.floor(Math.random()*options.length)];playToken(turn,selected.i,true);
-    },650);
+      if(difficulty==='easy'){playToken(turn,options[Math.floor(Math.random()*options.length)].i,true);return;}
+      const ranked=options.map(({p,i})=>{
+        const next=p<0?0:p+state.dice!;
+        const square=(starts[1]+next)%52;
+        const captures=p>=0&&next<52&&square%13!==0?state.tokens.flatMap((tokens,enemy)=>enemy===1?[]:tokens.map(enemyPos=>enemyPos>=0&&enemyPos<52&&(starts[enemy]+enemyPos)%52===square?1:0)).reduce<number>((sum,n)=>sum+n,0):0;
+        const exposed=difficulty==='hard'&&next<52&&square%13!==0&&state.tokens.some((tokens,enemy)=>enemy!==1&&tokens.some(enemyPos=>enemyPos>=0&&enemyPos<52&&((starts[1]+next-(starts[enemy]+enemyPos)+52)%52)<=6));
+        const score=(next===57?1000:0)+(p<0?14:next*0.45)+(captures*42)+(square%13===0?8:0)-(exposed?24:0)+Math.random()*(difficulty==='medium'?3:.2);
+        return{i,score};
+      }).sort((a,b)=>b.score-a.score);
+      playToken(turn,ranked[0].i,true);
+    },difficulty==='easy'?650:difficulty==='hard'?1050:850);
     return()=>window.clearTimeout(timer);
-  },[solo,state,turn]);
+  },[solo,state,turn,difficulty]);
   if(!state)return <main className="mx-auto max-w-3xl p-10 text-center text-[#eddec8]">{t('waiting')}</main>;
   const currentColor=colors[turn];
   const trackIndex=new Map(track.map(([row,col],i)=>[`${row},${col}`,i]));
@@ -126,7 +135,7 @@ export const LudoRoom:React.FC=()=>{
   const hasStarted=state.lastRoll!==null||state.tokens.some(team=>team.some(pos=>pos>=0));
   const readyToPlay=!multiplayerConfigured||solo||roomPlayers.length>=playerCount;
   return <main className="mx-auto w-full max-w-5xl pb-6 text-[#f4ead8] sm:pb-24">
-      <header className="game-room-header mb-5 flex items-center justify-between border-b border-[#e5c99c]/10 pb-4"><div className="flex items-center gap-3"><button onClick={()=>navigate('/')} aria-label={t('back')} className="rounded-lg border border-[#e5c99c]/10 p-2"><ArrowLeft size={18}/></button><div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg · {t('ludoLocal')}</p><h1 className="font-serif text-3xl">{t('ludoTitle')}</h1></div></div><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo?`${t('practice')} · 1 ${t('cpu')}`:multiplayerConfigured?`${roomPlayers.length}/${playerCount} ${t('players')}`:t('localTable')}</span></header>
+      <header className="game-room-header mb-5 flex items-center justify-between border-b border-[#e5c99c]/10 pb-4"><div className="flex items-center gap-3"><button onClick={()=>navigate('/')} aria-label={t('back')} className="rounded-lg border border-[#e5c99c]/10 p-2"><ArrowLeft size={18}/></button><div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg · {t('ludoLocal')}</p><h1 className="font-serif text-3xl">{t('ludoTitle')}</h1></div></div><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo?`${t('practice')} · ${t('cpu')} · ${t(difficulty)}`:multiplayerConfigured?`${roomPlayers.length}/${playerCount} ${t('players')}`:t('localTable')}</span></header>
     <div className="ludo-layout grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(250px,.7fr)]">
       <section className="ludo-board relative mx-auto aspect-square w-full max-w-[620px] overflow-hidden border-[8px] border-[#9a6b3f] shadow-[inset_0_0_24px_#071c16,0_20px_50px_#0008]" role="grid" aria-label="Ludo board">
         {cells.map(({row,col})=>{
