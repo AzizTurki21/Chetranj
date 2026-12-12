@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
 import { Chessboard as ChessboardComponent } from 'react-chessboard';
@@ -8,7 +8,7 @@ const Chessboard = ChessboardComponent as any;
 
 export const GameRoom: React.FC = () => {
   const { roomId } = useParams();
-  const { game, color, turn, makeMove, status, winner, opponentConnected, multiplayerConfigured, joinRoom, roomId: activeRoomId } = useGame();
+  const { game, color, turn, makeMove, status, winner, opponentConnected, multiplayerConfigured, joinRoom, roomId: activeRoomId, resetGame } = useGame();
   const { awardWin } = useAuth();
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
@@ -16,18 +16,47 @@ export const GameRoom: React.FC = () => {
   const [rewardNotice, setRewardNotice] = useState('');
   const rewardAttempted = useRef(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const solo = location.pathname.startsWith('/solo/');
+  const difficulty = new URLSearchParams(location.search).get('difficulty') || 'medium';
 
   useEffect(() => {
+    if (solo) { resetGame(); return; }
     if (roomId) {
       joinRoom(roomId);
     }
-  }, [roomId]);
+  }, [roomId, solo]);
 
   useEffect(() => {
-    if (color === null && roomId && opponentConnected) {
+    if (!solo || turn !== 'b' || game.isGameOver()) return;
+    const timer = window.setTimeout(() => {
+      const legal = game.moves({ verbose: true });
+      if (!legal.length) return;
+      const pieceValues: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+      const material = (position: any) => position.board().flat().reduce((sum: number, piece: any) => sum + (piece ? (piece.color === 'b' ? 1 : -1) * (pieceValues[piece.type] || 0) : 0), 0);
+      const scored = legal.map((move: any) => {
+        const next = new (game.constructor as any)(game.fen()); next.move(move);
+        let score = material(next) + (move.captured ? 35 : 0) + (next.isCheck() ? 18 : 0);
+        if (difficulty === 'hard' && !next.isGameOver()) {
+          const replies = next.moves({ verbose: true });
+          if (replies.length) {
+            const worst = Math.min(...replies.map((reply: any) => { const after = new (game.constructor as any)(next.fen()); after.move(reply); return material(after); }));
+            score = worst;
+          }
+        }
+        return { move, score };
+      });
+      if (difficulty === 'easy') { const move = legal[Math.floor(Math.random()*legal.length)]; makeMove(move.from, move.to); }
+      else { scored.sort((a: any,b: any)=>b.score-a.score); makeMove(scored[0].move.from,scored[0].move.to); }
+    }, difficulty === 'easy' ? 600 : 900);
+    return () => window.clearTimeout(timer);
+  }, [solo, turn, game, difficulty, makeMove]);
+
+  useEffect(() => {
+    if (!solo && color === null && roomId && opponentConnected) {
       navigate(`/room/${roomId}/color`);
     }
-  }, [color, roomId, navigate, opponentConnected]);
+  }, [color, roomId, navigate, opponentConnected, solo]);
 
   function getMoveOptions(square: string) {
     console.log('=== GET MOVE OPTIONS ===');
@@ -64,6 +93,7 @@ export const GameRoom: React.FC = () => {
   }
 
   function onSquareClick(square: string) {
+    if (solo && turn !== 'w') return;
     console.log('=== ON SQUARE CLICK ===');
     console.log('Clicked square:', square);
     console.log('Player color:', color);
@@ -140,7 +170,7 @@ export const GameRoom: React.FC = () => {
       <header className="chess-topbar mb-5 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
-          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table</p><span className="font-mono text-xs text-[#b8a48c]">{roomId}</span></div>
+          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `Practice · ${difficulty} · no points` : roomId}</span></div>
           <button
             onClick={copyLink}
             className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5"
@@ -150,7 +180,7 @@ export const GameRoom: React.FC = () => {
         </div>
         <div className={`inline-flex items-center gap-2 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>
           <span className={`h-2 w-2 rounded-full ${opponentConnected ? 'bg-[#a7b27b]' : 'bg-[#c3915e]'}`} />
-          {!multiplayerConfigured
+          {solo ? `Computer · ${difficulty}` : !multiplayerConfigured
             ? 'Multiplayer is not configured for this deployment'
             : opponentConnected
               ? 'Opponent Online'
@@ -170,7 +200,7 @@ export const GameRoom: React.FC = () => {
         ) : (
           <div>
             <h2 className="text-xl font-semibold">
-              {turn === 'w' ? 'White' : 'Black'}'s Turn
+              {solo ? (turn === 'w' ? 'Your turn' : 'Computer thinking…') : `${turn === 'w' ? 'White' : 'Black'}'s Turn`}
             </h2>
             {game.inCheck() && (
               <p className="text-red-400 font-bold animate-pulse">CHECK!</p>
@@ -190,7 +220,7 @@ export const GameRoom: React.FC = () => {
               sourceSquare,
               targetSquare,
             }: { sourceSquare: string; targetSquare: string | null }) => {
-              if (!targetSquare || isGameOver) return false;
+              if (!targetSquare || isGameOver || (solo && turn !== 'w')) return false;
               if (opponentConnected && (!color || turn !== color)) return false;
               return makeMove(sourceSquare, targetSquare);
             },
@@ -207,9 +237,9 @@ export const GameRoom: React.FC = () => {
 
       <div className="chess-player-card mt-4 flex w-full max-w-[540px] items-center justify-between rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
         <p className="text-sm text-[#aa9985]">
-          Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span>
+          {solo ? 'You: White · Computer: Black' : <>Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span></>}
         </p>
-        <span className="text-xs text-[#d3a66b]">{turn === color ? 'Your turn' : 'Friend’s turn'}</span>
+        <span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? 'Your turn' : 'Computer turn') : turn === color ? 'Your turn' : 'Friend’s turn'}</span>
       </div>
     </main>
   );

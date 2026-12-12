@@ -81,3 +81,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .card-table button:not(:disabled) { transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .card-table button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 7px 14px rgba(0, 0, 0, .22); }
 .game-result { box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
+.felt-table { background-color: #14583e; background-image: radial-gradient(ellipse at 50% 45%, rgba(52,127,82,.48), transparent 68%), repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px); border: 8px double #b58c52; box-shadow: inset 0 0 32px rgba(0,0,0,.24), 0 10px 22px rgba(0,0,0,.2); }
+.playing-card { position: relative; display: inline-flex; flex: 0 0 auto; width: 68px; height: 98px; flex-direction: column; justify-content: space-between; padding: 6px; overflow: hidden; border: 1px solid #d5c7ab; border-radius: 5px; background: linear-gradient(135deg,#fff9e9,#e9dcc2); color: #221b16; box-shadow: 0 5px 10px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.65); transition: transform .16s ease, box-shadow .16s ease; }
+.playing-card:hover { transform: translateY(-5px) rotate(-1deg); box-shadow: 0 10px 15px rgba(0,0,0,.3); }
+.playing-card-selected { transform: translateY(-9px); outline: 2px solid #e8bf7c; outline-offset: 1px; }
+.card-red { color: #a61f2b; } .card-black { color: #182b28; }
+.card-corner { position: relative; z-index: 1; align-self: flex-start; display: flex; flex-direction: column; font: 700 12px/1 Georgia,serif; }
+.card-corner span { font-size: 13px; }.card-corner-bottom { align-self: flex-end; transform: rotate(180deg); }
+.card-art { position: absolute; inset: 20px 10px; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; align-items: center; font: 19px Georgia,serif; }
+.card-art b { font-weight: 400; }.card-face-art { inset: 20px 7px; flex-direction: column; border: 1px solid currentColor; outline: 1px solid currentColor; outline-offset: -4px; background: repeating-linear-gradient(45deg,transparent 0 4px,rgba(170,116,53,.13) 4px 5px); }
+.card-face-art b { font-size: 32px; text-shadow: 1px 1px #cfb47d; }.card-face-art i { font-size: 12px; font-style: normal; }
+.playing-card-small { width: 48px; height: 70px; padding: 4px; }.playing-card-small .card-art { inset: 16px 6px; font-size: 14px; }.playing-card-small .card-face-art b { font-size: 22px; }.playing-card-small .card-corner { font-size: 10px; }
+.card-back { align-items: center; justify-content: center; border: 4px double #c69a55; background: repeating-linear-gradient(45deg,#162d4d 0 4px,#203d60 4px 8px); color: #e2bd73; }
+.card-back-diamond { display:grid; width:76%; height:80%; place-items:center; border:1px solid currentColor; outline:1px solid currentColor; outline-offset:3px; }

@@ -19,6 +19,7 @@ import {
   Layers3,
 } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
+import { useLanguage } from '../lib/language';
 
 const games = [
   {
@@ -63,7 +64,9 @@ export const Landing: React.FC = () => {
   const { createRoom, joinRoom } = useGame();
   const { points, user, walletLoading } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [joinId, setJoinId] = useState('');
+  const [difficulty, setDifficulty] = useState('medium');
   const [busy, setBusy] = useState(false);
 
   const handleCreate = async () => {
@@ -87,6 +90,8 @@ export const Landing: React.FC = () => {
       setBusy(false);
     }
   };
+
+  const handleSolo = (game: string) => navigate(`/solo/${game}?difficulty=${difficulty}`);
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,10 +119,10 @@ export const Landing: React.FC = () => {
           </span>
         </a>
         <nav className="flex items-center gap-2 sm:gap-4">
-          <a href="#games" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">Games</a>
-          <Link to="/shop" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">Shop</Link>
+          <a href="#games" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('games')}</a>
+          <Link to="/shop" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('shop')}</Link>
           <Link to="/account" className="inline-flex items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-3 py-2 text-xs text-[#e0ae74] hover:text-[#f1c28d]">
-            <Coins size={14} /> {walletLoading ? '…' : points} <span className="hidden sm:inline">· {user ? 'My account' : 'Guest account'}</span>
+            <Coins size={14} /> {walletLoading ? '…' : points} <span className="hidden sm:inline">· {user ? t('account') : 'Sign in'}</span>
           </Link>
         </nav>
       </header>
@@ -185,6 +190,11 @@ export const Landing: React.FC = () => {
           <span className="hidden text-sm text-[#9f8c76] sm:block">More tables are being prepared</span>
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
+          <div><p className="text-sm font-semibold text-[#f4ead8]">{t('computer')}</p><p className="text-xs text-[#9f8c76]">{t('practice')} · Chess, Dama, Chkobba and Rami</p></div>
+          <div className="flex items-center gap-2"><label htmlFor="bot-difficulty" className="text-xs text-[#c8b49a]">Difficulty</label><select id="bot-difficulty" value={difficulty} onChange={(e)=>setDifficulty(e.target.value)} className="rounded-lg border border-[#d6aa76]/20 bg-[#17110d] px-3 py-2 text-sm text-[#f4ead8]"><option value="easy">{t('easy')}</option><option value="medium">{t('medium')}</option><option value="hard">{t('hard')}</option></select></div>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {games.map((game) => (
             <article key={game.name} className={`game-menu-card group relative overflow-hidden rounded-2xl border border-[#e5c99c]/10 bg-gradient-to-br ${game.accent} p-5 transition ${game.live ? 'hover:-translate-y-1 hover:border-[#d3a66b]/35 hover:shadow-xl hover:shadow-black/20' : 'opacity-75'}`}>
@@ -198,9 +208,7 @@ export const Landing: React.FC = () => {
               <p className="mt-1 text-xs uppercase tracking-[.15em] text-[#d2ad80]/70">{game.localName}</p>
               <p className="mt-3 min-h-10 text-sm leading-5 text-[#c5b29d]">{game.detail}</p>
               {game.live ? (
-                <button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">
-                  Open a table <ArrowRight size={15} />
-                </button>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">Open a table <ArrowRight size={15} /></button><button onClick={() => handleSolo(game.name.toLowerCase())} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d3a66b]/25 px-2.5 py-1.5 text-xs font-semibold text-[#e7c89f] hover:bg-[#3b291d]">{t('play')} vs bot</button></div>
               ) : (
                 <span className="mt-4 inline-flex items-center gap-2 text-sm text-[#9f8c76]"><Gamepad2 size={15} /> On the way</span>
               )}

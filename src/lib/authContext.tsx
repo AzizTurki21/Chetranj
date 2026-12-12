@@ -82,6 +82,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithGoogle = useCallback(async () => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
+    // Supabase returns a successful OAuth start even when Google is disabled; the
+    // browser then lands on a raw 400 response. Detect that setup issue here.
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+      const response = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } });
+      const settings = await response.json();
+      if (settings?.external?.google !== true && !settings?.external?.providers?.includes?.('google')) {
+        const message = 'Google sign-in is disabled in this Supabase project. In Supabase, open Authentication → Sign In / Providers → Google, enable it, and add your Google OAuth client ID and secret.';
+        setError(message);
+        throw new Error(message);
+      }
+    } catch (preflightError) {
+      if (preflightError instanceof Error && preflightError.message.startsWith('Google sign-in is disabled')) throw preflightError;
+      // If the public settings endpoint is unavailable, let Supabase report the actual result.
+    }
     const redirectTo = `${window.location.origin}/account`;
     const { error: oauthError } = await requireSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (oauthError) { setError(authErrorMessage(oauthError.message)); throw oauthError; }

@@ -225,6 +225,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetGame = () => {
     const newGame = new Chess();
     setGame(newGame);
+    setRoomId(null);
+    setColor('w'); colorRef.current = 'w';
+    setOpponentConnected(false); setStatus('playing');
   };
 
   const setSharedState = (state: any) => {

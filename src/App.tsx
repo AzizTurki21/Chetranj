@@ -10,6 +10,7 @@ import { GamesRoom } from './pages/GamesRoom';
 import { Shop } from './pages/Shop';
 import { Account } from './pages/Account';
 import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase';
+import { LanguageProvider } from './lib/language';
 
 const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -22,6 +23,7 @@ function App() {
   return (
     <AuthProvider>
       <GameProvider>
+        <LanguageProvider>
         <BrowserRouter>
           <Layout>
             <Routes>
@@ -31,10 +33,13 @@ function App() {
               <Route path="/room/:roomId/color" element={<RoomAuthGate><ColorSelection /></RoomAuthGate>} />
               <Route path="/room/:roomId/play" element={<RoomAuthGate><GameRoom /></RoomAuthGate>} />
               <Route path="/room/:roomId/:game" element={<RoomAuthGate><GamesRoom /></RoomAuthGate>} />
+              <Route path="/solo/chess" element={<RoomAuthGate><GameRoom /></RoomAuthGate>} />
+              <Route path="/solo/:game" element={<RoomAuthGate><GamesRoom /></RoomAuthGate>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Layout>
         </BrowserRouter>
+        </LanguageProvider>
       </GameProvider>
     </AuthProvider>
   );

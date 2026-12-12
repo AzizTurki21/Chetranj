@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Crown, ShoppingBag, Volume2 } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
+import { PlayingCard } from '../components/PlayingCard';
+import { useLanguage } from '../lib/language';
 
 type Card = { id: string; rank: number; suit: string };
 type State = Record<string, any>;
@@ -19,16 +21,16 @@ function makeInitial(game: string): State {
     const board = Array.from({ length: 8 }, () => Array(8).fill(0));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = -1;
     for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = 1;
-    return { board, turn: 0, winner: null, moves: 0 };
+    return { board, turn: 0, winner: null, moves: 0, gameKey: game };
   }
   const deck = shuffle(deck40());
   if (game === 'chkobba') return {
     deck: deck.slice(10), table: deck.slice(0, 4), hands: [deck.slice(4, 7), deck.slice(7, 10)],
-    captures: [[], []], turn: 0, winner: null, played: null, scores: [0, 0],
+    captures: [[], []], turn: 0, winner: null, played: null, scores: [0, 0], gameKey: game,
   };
   return {
     deck: deck.slice(20), discard: [deck[19]], hands: [deck.slice(0, 10), deck.slice(10, 19)],
-    melds: [[], []], turn: 0, phase: 'draw', winner: null, scores: [0, 0],
+    melds: [[], []], turn: 0, phase: 'draw', winner: null, scores: [0, 0], gameKey: game,
   };
 }
 function combinations(cards: Card[], target: number): Card[][] {
@@ -49,6 +51,15 @@ function isMeld(cards: Card[]) {
   const run = sorted.every((c) => c.suit === sorted[0].suit) && sorted.every((c, i) => i === 0 || c.rank === sorted[i - 1].rank + 1);
   return sameRank || run;
 }
+function bestMeld(cards: Card[]): Card[] {
+  let best: Card[] = [];
+  const visit = (index: number, picked: Card[]) => {
+    if (picked.length >= 3 && isMeld(picked) && picked.length > best.length) best = picked;
+    if (index >= cards.length || picked.length + cards.length - index <= best.length) return;
+    visit(index + 1, [...picked, cards[index]]); visit(index + 1, picked);
+  };
+  visit(0, []); return best;
+}
 function cardName(card: Card) { return `${card.rank === 1 ? 'A' : card.rank === 10 ? '10' : card.rank} ${card.suit}`; }
 
 export const GamesRoom: React.FC = () => {
@@ -58,49 +69,56 @@ export const GamesRoom: React.FC = () => {
   const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom } = useGame();
   const { points, inventory, walletLoading, awardWin, buyItem, error: walletError } = useAuth();
   const navigate = useNavigate();
+  const solo = useLocation().pathname.startsWith('/solo/');
+  const difficulty = new URLSearchParams(useLocation().search).get('difficulty') || 'medium';
+  const { t } = useLanguage();
+  const [soloState, setSoloState] = useState<State | null>(null);
+  const state = solo ? soloState : sharedState;
   const [picked, setPicked] = useState<string[]>([]);
   const [chosenCard, setChosenCard] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const rewardAttempted = useRef(false);
-  const me = canPickColor ? 0 : 1;
+  const me = solo ? 0 : canPickColor ? 0 : 1;
 
   useEffect(() => {
-    if (!roomId) return;
+    if (!roomId || solo) return;
     const join = async () => {
       await joinRoom(roomId);
     };
     void join();
-  }, [roomId]);
+  }, [roomId, solo]);
 
   useEffect(() => {
-    if (!sharedState && canPickColor) setSharedState(makeInitial(game));
-  }, [sharedState, canPickColor, game]);
+    if (solo && soloState?.gameKey !== game) setSoloState(makeInitial(game));
+    else if (!solo && !sharedState && canPickColor) setSharedState(makeInitial(game));
+  }, [sharedState, soloState, solo, canPickColor, game]);
 
   useEffect(() => {
-    if (rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
+    if (solo || rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
     rewardAttempted.current = true;
     awardWin(roomId, game).then((awarded) => {
       if (awarded) setNotice('+25 café points — belle partie!');
       setSharedState({ ...sharedState, rewarded: true });
       window.setTimeout(() => setNotice(''), 3500);
     }).catch((awardError) => setNotice(awardError instanceof Error ? awardError.message : 'The match result could not be verified for rewards.'));
-  }, [sharedState, me, awardWin, roomId, game, setSharedState]);
+  }, [sharedState, me, awardWin, roomId, game, setSharedState, solo]);
 
   const update = (next: State) => {
-    setSharedState({ ...next, updatedAt: Date.now() });
+    if (solo) setSoloState({ ...next, updatedAt: Date.now() });
+    else setSharedState({ ...next, updatedAt: Date.now() });
     setPicked([]);
     setChosenCard(null);
   };
-  const turn = sharedState?.turn ?? 0;
+  const turn = state?.turn ?? 0;
   const myTurn = turn === me;
   const playerLabel = (index: number) => index === 0 ? 'You / White' : 'Friend / Black';
-  const currentHand: Card[] = sharedState?.hands?.[me] || [];
-  const locked = !sharedState || sharedState.winner !== null || !myTurn;
+  const currentHand: Card[] = state?.hands?.[me] || [];
+  const locked = !state || state.winner !== null || !myTurn;
 
   function moveDama(fromRow: number, fromCol: number, toRow: number, toCol: number) {
     if (locked) return;
-    const board = sharedState.board.map((row: number[]) => [...row]);
+    const board = state.board.map((row: number[]) => [...row]);
     const piece = board[fromRow][fromCol];
     if (!piece || Math.sign(piece) !== (me === 0 ? 1 : -1)) return;
     const dr = toRow - fromRow, dc = toCol - fromCol;
@@ -115,7 +133,7 @@ export const GamesRoom: React.FC = () => {
     board[toRow][toCol] = !king && (toRow === 0 || toRow === 7) ? piece * 2 : piece;
     if (Math.abs(dr) === 2) board[(fromRow + toRow) / 2][(fromCol + toCol) / 2] = 0;
     const enemy = board.flat().filter((p: number) => p && Math.sign(p) !== Math.sign(piece)).length;
-    update({ ...sharedState, board, turn: 1 - me, moves: sharedState.moves + 1, winner: enemy === 0 ? me : null });
+    update({ ...state, board, turn: 1 - me, moves: state.moves + 1, winner: enemy === 0 ? me : null });
   }
 
   function playChkobba() {
@@ -123,21 +141,21 @@ export const GamesRoom: React.FC = () => {
     const hand = [...currentHand];
     const card = hand.find((c) => c.id === chosenCard);
     if (!card) return;
-    const tableCards = sharedState.table as Card[];
+    const tableCards = state.table as Card[];
     const selected = tableCards.filter((c: Card) => picked.includes(c.id));
     const captureOptions = combinations(tableCards, card.rank);
     const validCapture = selected.length > 0 && selected.reduce((sum: number, c: Card) => sum + c.rank, 0) === card.rank;
     if (picked.length && !validCapture) { setNotice('Choose cards that add up to the card in your hand.'); return; }
     if (!validCapture && captureOptions.length) { setNotice('You have a capture available; choose table cards that add up to your card.'); return; }
-    const table = [...sharedState.table] as Card[];
-    const captures = sharedState.captures.map((list: Card[]) => [...list]);
+    const table = [...state.table] as Card[];
+    const captures = state.captures.map((list: Card[]) => [...list]);
     if (validCapture) {
       captures[me].push(card, ...selected);
       for (const take of selected) table.splice(table.findIndex((c) => c.id === take.id), 1);
     } else table.push(card);
     hand.splice(hand.findIndex((c) => c.id === card.id), 1);
-    let deck = [...sharedState.deck] as Card[];
-    const hands = sharedState.hands.map((h: Card[], i: number) => i === me ? hand : [...h]);
+    let deck = [...state.deck] as Card[];
+    const hands = state.hands.map((h: Card[], i: number) => i === me ? hand : [...h]);
     let nextTurn = 1 - me;
     if (hands[0].length === 0 && hands[1].length === 0 && deck.length) {
       hands[0] = deck.splice(0, 3);
@@ -145,30 +163,30 @@ export const GamesRoom: React.FC = () => {
       nextTurn = 0;
     }
     let winner: number | null = null;
-    let scores = [...sharedState.scores] as number[];
+    let scores = [...state.scores] as number[];
     if (hands[0].length === 0 && hands[1].length === 0 && deck.length === 0) {
       const coinCount = captures.map((list: Card[]) => list.filter((c) => c.suit === '♦').length);
       scores = captures.map((list: Card[], i: number) => list.length + coinCount[i] * 2);
       winner = scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
     }
-    update({ ...sharedState, table, captures, hands, deck, turn: nextTurn, winner, scores });
+    update({ ...state, table, captures, hands, deck, turn: nextTurn, winner, scores });
   }
 
   function drawRami(fromDiscard: boolean) {
-    if (locked || sharedState.phase !== 'draw') return;
-    const hands = sharedState.hands.map((h: Card[]) => [...h]);
-    const deck = [...sharedState.deck] as Card[];
-    const discard = [...sharedState.discard] as Card[];
+    if (locked || state.phase !== 'draw') return;
+    const hands = state.hands.map((h: Card[]) => [...h]);
+    const deck = [...state.deck] as Card[];
+    const discard = [...state.discard] as Card[];
     const card = fromDiscard ? discard.pop() : deck.pop();
     if (!card) return;
     hands[me].push(card);
-    update({ ...sharedState, hands, deck, discard, phase: 'discard' });
+    update({ ...state, hands, deck, discard, phase: 'discard' });
   }
   function finishRamiTurn(discardId: string, meldIds: string[]) {
-    if (locked || sharedState.phase !== 'discard') return;
-    const hands = sharedState.hands.map((h: Card[]) => [...h]);
-    const melds = sharedState.melds.map((m: Card[][]) => [...m]);
-    const discard = [...sharedState.discard];
+    if (locked || state.phase !== 'discard') return;
+    const hands = state.hands.map((h: Card[]) => [...h]);
+    const melds = state.melds.map((m: Card[][]) => [...m]);
+    const discard = [...state.discard];
     if (meldIds.length) {
       const selectedMeld = hands[me].filter((c: Card) => meldIds.includes(c.id));
       if (!isMeld(selectedMeld)) { setNotice('A meld needs three matching ranks or three cards in a same-suit run.'); return; }
@@ -182,12 +200,12 @@ export const GamesRoom: React.FC = () => {
       discard.push(card);
     }
     const winner = hands[me].length === 0 ? me : null;
-    update({ ...sharedState, hands, melds, discard, phase: 'draw', turn: 1 - me, winner });
+    update({ ...state, hands, melds, discard, phase: 'draw', turn: 1 - me, winner });
   }
 
   function sendReaction(item: string) {
-    if (!sharedState) return;
-    update({ ...sharedState, reaction: { item, from: me, at: Date.now() } });
+    if (!state) return;
+    update({ ...state, reaction: { item, from: me, at: Date.now() } });
     if (item === 'sound') {
       const audio = new AudioContext();
       const oscillator = audio.createOscillator();
@@ -199,7 +217,72 @@ export const GamesRoom: React.FC = () => {
     }
   }
 
-  if (!sharedState) return (
+  useEffect(() => {
+    if (!solo || !state || state.winner !== null || state.turn !== 1) return;
+    const timer = window.setTimeout(() => {
+      if (game === 'dama') {
+        const moves: Array<[number, number, number, number]> = [];
+        state.board.forEach((row: number[], r: number) => row.forEach((piece: number, c: number) => {
+          if (piece >= 0) return;
+          const king = Math.abs(piece) === 2;
+          for (const dr of (king ? [-1, 1] : [1])) for (const dc of [-1, 1]) {
+            for (const step of [1, 2]) {
+              const nr = r + dr * step, nc = c + dc * step;
+              if (nr < 0 || nr > 7 || nc < 0 || nc > 7 || state.board[nr][nc] !== 0) continue;
+              if (step === 2 && (!state.board[r + dr][c + dc] || state.board[r + dr][c + dc] < 0)) continue;
+              moves.push([r,c,nr,nc]);
+            }
+          }
+        }));
+        if (!moves.length) { update({ ...state, winner: 0 }); return; }
+        const scoredMoves = moves.map((move) => {
+          const [r,c,nr,nc] = move; const capture = Math.abs(nr-r)===2;
+          const crown = Math.abs(state.board[r][c])===1 && nr===7;
+          const progress = nr-r;
+          const threatPenalty = state.board.some((line:number[],er:number)=>line.some((p:number,ec:number)=>p>0 && Math.abs(er-nr)===1 && Math.abs(ec-nc)===1));
+          return {move,score:(capture?8:0)+(crown?5:0)+(difficulty==='hard'?progress*.4-(threatPenalty?2:0):0)+Math.random()*(difficulty==='easy'?8: difficulty==='medium'?2:.15)};
+        }).sort((a,b)=>b.score-a.score);
+        const selected = difficulty==='easy' ? moves[Math.floor(Math.random()*moves.length)] : scoredMoves[0].move;
+        const [fr,fc,tr,tc] = selected; const board = state.board.map((row: number[]) => [...row]); const captured = Math.abs(tr-fr) === 2;
+        const piece = board[fr][fc]; board[fr][fc]=0; board[tr][tc] = piece === -1 && tr===7 ? -2 : piece;
+        if(captured) board[(fr+tr)/2][(fc+tc)/2]=0;
+        update({ ...state, board, turn: 0, moves: state.moves+1, winner: board.flat().filter((p:number)=>p>0).length===0 ? 1 : null });
+      } else if (game === 'chkobba') {
+        const hand: Card[] = state.hands[1]; const table: Card[] = state.table;
+        if (!hand.length) return;
+        const options = hand.flatMap((card) => combinations(table, card.rank).map((capture) => ({card,capture})));
+        let pickedMove = options.length ? options[Math.floor(Math.random()*options.length)] : { card: hand[0], capture: [] as Card[] };
+        if (difficulty !== 'easy' && options.length) pickedMove = options.sort((a,b) => b.capture.length-a.capture.length || Number(b.capture.some(c=>c.suit==='♦'))-Number(a.capture.some(c=>c.suit==='♦')))[0];
+        const captures = state.captures.map((list:Card[], i:number) => i===1 ? [...list,pickedMove.card,...pickedMove.capture] : list);
+        const nextTable = pickedMove.capture.length ? table.filter((c:Card)=>!pickedMove.capture.some(x=>x.id===c.id)) : [...table,pickedMove.card];
+        const hands = state.hands.map((h:Card[],i:number)=>i===1?h.filter(c=>c.id!==pickedMove.card.id):[...h]); let deck=[...state.deck]; let turn=0;
+        if(!hands[0].length&&!hands[1].length&&deck.length){hands[0]=deck.splice(0,3);hands[1]=deck.splice(0,3);turn=0;}
+        let winner=null; let scores=state.scores;
+        if(!hands[0].length&&!hands[1].length&&!deck.length){scores=captures.map((list:Card[])=>list.length+list.filter(c=>c.suit==='♦').length*2);winner=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1;}
+        update({...state,table:nextTable,captures,hands,deck,turn,winner,scores});
+      } else if (game === 'rami') {
+        if (state.phase === 'draw') {
+          const discardTop = state.discard[state.discard.length-1]; const hand:Card[] = state.hands[1];
+          const drawDiscard = Boolean(discardTop && hand.some(c=>c.rank===discardTop.rank || c.suit===discardTop.suit && Math.abs(c.rank-discardTop.rank)<=2));
+          const hands=state.hands.map((h:Card[],i:number)=>i===1?[...h,(drawDiscard?state.discard[state.discard.length-1]:state.deck[state.deck.length-1])]:[...h]);
+          update({...state,hands,deck:drawDiscard?state.deck:state.deck.slice(0,-1),discard:drawDiscard?state.discard.slice(0,-1):state.discard,phase:'discard'});
+        } else {
+          const hand:Card[] = state.hands[1];
+          if (!hand.length) { update({...state,winner:1,turn:0,phase:'draw'}); return; }
+          const meld = difficulty==='easy' ? [] : bestMeld(hand);
+          if (meld.length && meld.length===hand.length) { update({...state,hands:state.hands.map((h:Card[],i:number)=>i===1?[]:[...h]),melds:state.melds.map((list:Card[][],i:number)=>i===1?[...list,meld]:list),winner:1,turn:0,phase:'draw'}); return; }
+          const discardable=hand.filter(c=>!meld.includes(c));
+          const potential=(card:Card)=> hand.filter(other=>other.id!==card.id && (other.rank===card.rank || other.suit===card.suit && Math.abs(other.rank-card.rank)<=2)).length;
+          const discardCard = difficulty==='easy' ? discardable[Math.floor(Math.random()*Math.max(1,discardable.length))] : [...(discardable.length?discardable:hand)].sort((a,b)=>difficulty==='hard' ? potential(a)-potential(b) || b.rank-a.rank : a.rank-b.rank)[0];
+          const kept=hand.filter(c=>c.id!==discardCard.id && !meld.some(m=>m.id===c.id)); const melds=state.melds.map((list:Card[][],i:number)=>i===1&&meld.length?[...list,meld]:list);
+          update({...state,hands:state.hands.map((h:Card[],i:number)=>i===1?kept:[...h]),melds,discard:[...state.discard,discardCard],phase:'draw',turn:0,winner:kept.length===0?1:null});
+        }
+      }
+    }, difficulty === 'easy' ? 700 : difficulty === 'hard' ? 1100 : 900);
+    return () => window.clearTimeout(timer);
+  }, [solo, state, game, difficulty]);
+
+  if (!state) return (
     <main className="mx-auto max-w-3xl p-8 text-center text-[#eddec8]">
       <div className="font-serif text-3xl">{title} table</div>
       <p className="mt-3 text-[#aa9985]">{multiplayerConfigured ? 'Waiting for the host to open the game…' : 'Create the room on this browser first, then share its link.'}</p>
@@ -214,17 +297,17 @@ export const GamesRoom: React.FC = () => {
       <header className="game-room-header mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label="Back to café"><ArrowLeft size={18} /></button>
-          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table · {roomId}</p><h1 className="font-serif text-3xl">{title}</h1></div>
+          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table · {solo ? 'Practice' : roomId}</p><h1 className="font-serif text-3xl">{title}</h1></div>
         </div>
-        <span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{!multiplayerConfigured ? 'Local play' : opponentConnected ? 'Friend connected' : 'Waiting for friend'}</span>
+        <span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo ? `${t('practice')} · ${t(difficulty)}` : !multiplayerConfigured ? 'Local play' : opponentConnected ? 'Friend connected' : 'Waiting for friend'}</span>
       </header>
       <p className="mb-5 text-sm text-[#aa9985]">{titleText}</p>
 
       {game === 'dama' && (
         <section className="game-surface dama-surface mx-auto w-full max-w-[560px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-3 shadow-2xl sm:p-5">
-          <div className="mb-3 flex justify-between text-xs text-[#b8a48c]"><span>White · {sharedState.turn === 0 ? 'your move' : 'waiting'}</span><span>Black · {sharedState.turn === 1 ? 'your move' : 'waiting'}</span></div>
+          <div className="mb-3 flex justify-between text-xs text-[#b8a48c]"><span>White · {state.turn === 0 ? 'your move' : 'waiting'}</span><span>Black · {state.turn === 1 ? 'your move' : 'waiting'}</span></div>
           <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-lg border border-[#8a6547]/40">
-            {sharedState.board.flatMap((row: number[], r: number) => row.map((piece: number, c: number) => {
+            {state.board.flatMap((row: number[], r: number) => row.map((piece: number, c: number) => {
               const dark = (r + c) % 2 === 1;
               const selectedSquare = chosenCard === `${r},${c}`;
               return <button key={`${r}-${c}`} onClick={() => {
@@ -244,35 +327,35 @@ export const GamesRoom: React.FC = () => {
 
       {game === 'chkobba' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Table cards</span><span className="text-[#d6aa76]">Your captures: {sharedState.captures[me].length}</span></div>
-          <div className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-xl bg-[#243427] p-4">
-            {sharedState.table.map((card: Card) => <button key={card.id} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} className={`rounded-lg border px-3 py-4 font-semibold ${picked.includes(card.id) ? 'border-[#e8bf7c] bg-[#64472d] -translate-y-1' : 'border-white/10 bg-[#f4ead8] text-[#3d2c20]'}`}>{cardName(card)}</button>)}
-            {!sharedState.table.length && <span className="text-sm text-[#a2b18a]">The table is clear</span>}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Table cards</span><span className="text-[#d6aa76]">Your captures: {state.captures[me].length}</span></div>
+          <div className="felt-table flex min-h-36 flex-wrap items-center justify-center gap-2 rounded-xl p-4">
+            {state.table.map((card: Card) => <PlayingCard key={card.id} card={card} selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
+            {!state.table.length && <span className="text-sm text-[#a2b18a]">The table is clear</span>}
           </div>
-          <div className="mt-6"><div className="mb-2 text-sm">Your hand</div><div className="flex flex-wrap gap-2">
-            {currentHand.map((card) => <button key={card.id} onClick={() => setChosenCard(card.id)} className={`rounded-lg border px-4 py-3 font-semibold ${chosenCard === card.id ? 'border-[#e8bf7c] bg-[#64472d]' : 'border-white/10 bg-[#f4ead8] text-[#3d2c20]'}`}>{cardName(card)}</button>)}
+          <div className="mt-6"><div className="mb-2 text-sm">Your hand</div><div className="flex flex-wrap items-end gap-2">
+            {currentHand.map((card) => <PlayingCard key={card.id} card={card} selected={chosenCard===card.id} onClick={() => setChosenCard(card.id)} />)}
           </div></div>
           <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">Play selected card {picked.length ? 'and capture' : 'to table'}</button>
-          <p className="mt-3 text-xs text-[#99836a]">Cards captured: {sharedState.captures[0].length} — {sharedState.captures[1].length} · Coins count double in this café version.</p>
+          <p className="mt-3 text-xs text-[#99836a]">Cards captured: {state.captures[0].length} — {state.captures[1].length} · Coins count double in this café version.</p>
         </section>
       )}
 
       {game === 'rami' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <button disabled={locked || sharedState.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Draw from deck ({sharedState.deck.length})</button>
-            <button disabled={locked || sharedState.phase !== 'draw' || !sharedState.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Take discard {sharedState.discard.length ? cardName(sharedState.discard[sharedState.discard.length - 1]) : ''}</button>
-            <span className="text-xs text-[#b8a48c]">{sharedState.phase === 'draw' ? 'Draw to begin your turn' : 'Select cards for a meld, then choose a discard'}</span>
+            <button disabled={locked || state.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Draw from deck ({state.deck.length})</button>
+            <button disabled={locked || state.phase !== 'draw' || !state.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Take discard {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : ''}</button>
+            <span className="text-xs text-[#b8a48c]">{state.phase === 'draw' ? 'Draw to begin your turn' : 'Select cards for a meld, then choose a discard'}</span>
           </div>
-          <div className="mb-5 flex flex-wrap gap-2">
-            {currentHand.map((card) => <button key={card.id} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} className={`rounded-lg border px-3 py-3 font-semibold ${picked.includes(card.id) ? 'border-[#e8bf7c] bg-[#64472d] text-white' : 'border-white/10 bg-[#f4ead8] text-[#3d2c20]'}`}>{cardName(card)}</button>)}
+          <div className="mb-5 flex flex-wrap items-end gap-2">
+            {currentHand.map((card) => <PlayingCard key={card.id} card={card} selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
           </div>
-<div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">Choose one card to discard</div><div className="flex flex-wrap gap-2">{currentHand.map((card) => <button key={card.id} disabled={locked || sharedState.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} className="rounded-lg border border-white/10 bg-[#f4ead8] px-3 py-2 text-sm font-semibold text-[#3d2c20] disabled:opacity-40">{cardName(card)}</button>)}</div></div>
-          <div className="mt-5 text-xs text-[#99836a]">Top discard: {sharedState.discard.length ? cardName(sharedState.discard[sharedState.discard.length - 1]) : 'empty'} · Melds: {sharedState.melds.map((group: Card[][], i: number) => `${i === 0 ? 'You' : 'Friend'} ${group.length}`).join(' · ')}</div>
+<div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">Choose one card to discard</div><div className="flex flex-wrap items-end gap-2">{currentHand.map((card) => <PlayingCard key={card.id} card={card} small disabled={locked || state.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} />)}</div></div>
+          <div className="mt-5 text-xs text-[#99836a]">Top discard: {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : 'empty'} · Melds: {state.melds.map((group: Card[][], i: number) => `${i === 0 ? 'You' : 'Friend'} ${group.length}`).join(' · ')}</div>
         </section>
       )}
 
-      {sharedState.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{sharedState.winner === -1 ? 'Draw round' : sharedState.winner === me ? <><Crown /> You won this round!</> : 'Your friend won this round'}</div>}
+      {state.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{state.winner === -1 ? 'Draw round' : state.winner === me ? <><Crown /> You won this round!</> : 'Your friend won this round'}</div>}
       {notice && <p className="mt-3 text-center text-sm text-[#ecc083]">{notice}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? 'Your turn' : 'Waiting for opponent'}</span>
@@ -282,7 +365,7 @@ export const GamesRoom: React.FC = () => {
           <button onClick={() => setShopOpen(!shopOpen)} className="rounded-lg border border-[#e5c99c]/10 px-3 py-2 text-sm"><ShoppingBag size={15} className="mr-1 inline" />{points} pts</button>
         </div>
       </div>
-      {sharedState.reaction && Date.now() - sharedState.reaction.at < 2800 && <div className={`fixed top-24 z-30 rounded-2xl bg-[#d49a5d] px-5 py-4 text-3xl text-[#25170e] shadow-2xl ${sharedState.reaction.from === me ? 'right-8' : 'left-8'}`}>{sharedState.reaction.item === 'sticker' ? '☕✨' : '🔊🎺'}</div>}
+      {state.reaction && Date.now() - state.reaction.at < 2800 && <div className={`fixed top-24 z-30 rounded-2xl bg-[#d49a5d] px-5 py-4 text-3xl text-[#25170e] shadow-2xl ${state.reaction.from === me ? 'right-8' : 'left-8'}`}>{state.reaction.item === 'sticker' ? '☕✨' : '🔊🎺'}</div>}
 
       {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="w-full max-w-md rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">Torcheg shop</div><div className="mb-5 text-sm text-[#a28d72]">Your account balance: {points} café points</div>{[{ id: 'sticker', name: 'Coffee sticker pack', price: 20 }, { id: 'sound', name: 'Tiny soundboard', price: 35 }].map((item) => <div key={item.id} className="mb-3 flex items-center justify-between rounded-xl border border-white/10 p-4"><div><div>{item.name}</div><div className="text-xs text-[#a28d72]">{item.price} points</div></div><button disabled={inventory.includes(item.id) || points < item.price || walletLoading} onClick={() => { void buyItem(item.id).catch(() => undefined); }} className="rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{inventory.includes(item.id) ? 'Owned' : 'Buy'}</button></div>)}{walletError && <p className="mt-3 text-xs text-[#f0b5a4]">{walletError}</p>}<button onClick={() => setShopOpen(false)} className="mt-3 text-sm text-[#d3a66b]">Close</button></div></div>}
     </main>
