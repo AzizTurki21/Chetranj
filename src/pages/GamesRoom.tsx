@@ -6,6 +6,7 @@ import { useAuth } from '../lib/authContext';
 import { PlayingCard } from '../components/PlayingCard';
 import { useLanguage } from '../lib/language';
 import { GameReactions } from '../components/GameReactions';
+import { shopCatalog } from '../lib/shopCatalog';
 
 type Card = { id: string; rank: number; suit: string };
 type State = Record<string, any>;
@@ -136,7 +137,7 @@ export const GamesRoom: React.FC = () => {
     if (solo || rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
     rewardAttempted.current = true;
     awardWin(roomId, game).then((awarded) => {
-      if (awarded) setNotice('+25 café points — belle partie!');
+      if (awarded) setNotice(t('rewardedPoints'));
       setSharedState({ ...sharedState, rewarded: true });
       window.setTimeout(() => setNotice(''), 3500);
     }).catch((awardError) => setNotice(awardError instanceof Error ? awardError.message : 'The match result could not be verified for rewards.'));
@@ -464,11 +465,11 @@ export const GamesRoom: React.FC = () => {
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? t('yourTurn') : solo ? t('botTurn') : t('waiting')}</span>
         <div className="flex items-center gap-2">
           <GameReactions inventory={inventory} onReact={sendReaction} reaction={state.reaction} currentPlayer={me} />
-          <button onClick={() => setShopOpen(!shopOpen)} className="rounded-lg border border-[#e5c99c]/10 px-3 py-2 text-sm"><ShoppingBag size={15} className="mr-1 inline" />{points} pts</button>
+          <button onClick={() => setShopOpen(!shopOpen)} className="rounded-lg border border-[#e5c99c]/10 px-3 py-2 text-sm"><ShoppingBag size={15} className="mr-1 inline" />{points} {t('cafeCredits')}</button>
         </div>
       </div>
 
-      {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="w-full max-w-md rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">{t('cafeShop')}</div><div className="mb-5 text-sm text-[#a28d72]">{t('balance')}: {points} café points</div>{[{ id: 'sticker', nameKey: 'stickerProduct', price: 20 }, { id: 'sound', nameKey: 'soundProduct', price: 35 }].map((item) => <div key={item.id} className="mb-3 flex items-center justify-between rounded-xl border border-white/10 p-4"><div><div>{t(item.nameKey)}</div><div className="text-xs text-[#a28d72]">{item.price} pts</div></div><button disabled={inventory.includes(item.id) || points < item.price || walletLoading} onClick={() => { void buyItem(item.id).catch(() => undefined); }} className="rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{inventory.includes(item.id) ? t('owned') : t('buy')}</button></div>)}{walletError && <p className="mt-3 text-xs text-[#f0b5a4]">{walletError}</p>}<button onClick={() => setShopOpen(false)} className="mt-3 text-sm text-[#d3a66b]">{t('close')}</button></div></div>}
+      {shopOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setShopOpen(false)}><div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#d6aa76]/20 bg-[#211811] p-6" onClick={(e) => e.stopPropagation()}><div className="mb-1 font-serif text-2xl">{t('cafeShop')}</div><div className="mb-5 text-sm text-[#a28d72]">{t('balance')}: {points} {t('cafeCredits')}</div><div className="grid gap-2 sm:grid-cols-2">{shopCatalog.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3"><div className="flex min-w-0 items-center gap-3">{item.image && <img src={item.image} alt="" className="h-10 w-10 rounded-md object-cover"/>}<div className="min-w-0"><div className="truncate text-sm">{t(item.nameKey)}</div><div className="text-xs text-[#a28d72]">{item.price} {t('cafeCredits')}</div></div></div><button disabled={inventory.includes(item.id) || points < item.price || walletLoading} onClick={() => { void buyItem(item.id).catch(() => undefined); }} className="shrink-0 rounded-lg bg-[#c78348] px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{inventory.includes(item.id) ? t('owned') : t('buy')}</button></div>)}</div>{walletError && <p className="mt-3 text-xs text-[#f0b5a4]">{walletError}</p>}<button onClick={() => setShopOpen(false)} className="mt-4 text-sm text-[#d3a66b]">{t('close')}</button></div></div>}
     </main>
   );
 };

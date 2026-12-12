@@ -166,7 +166,7 @@ export const GameRoom: React.FC = () => {
     if (rewardAttempted.current || !winner || !color || winner === 'draw' || winner !== color || !activeRoomId) return;
     rewardAttempted.current = true;
     awardWin(activeRoomId, 'chess').then((awarded) => {
-      if (awarded) setRewardNotice('You earned 25 café points!');
+      if (awarded) setRewardNotice(t('rewardedPoints'));
     }).catch(() => setRewardNotice('Wallet unavailable. Check your account and Supabase setup.'));
   }, [winner, color, activeRoomId, awardWin]);
 
@@ -244,7 +244,7 @@ export const GameRoom: React.FC = () => {
         <p className="text-sm text-[#aa9985]">
           {solo ? `${t('yourTurn')} · ${t('computer')}: ${t(difficulty)}` : <>{t('seat')} <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? t('white') : color === 'b' ? t('black') : t('chooseSideShort')}</span></>}
         </p>
-        <div className="flex items-center gap-2"><span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? t('yourTurn') : t('computer')) : turn === color ? t('yourTurn') : t('friendTurn')}</span><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={color==='b'?1:0}/><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm">{points} pts</span></div>
+        <div className="flex items-center gap-2"><span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? t('yourTurn') : t('computer')) : turn === color ? t('yourTurn') : t('friendTurn')}</span><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={color==='b'?1:0}/><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm">{points} {t('cafeCredits')}</span></div>
       </div>
     </main>
   );
