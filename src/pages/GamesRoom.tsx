@@ -426,7 +426,7 @@ export const GamesRoom: React.FC = () => {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('tableCardsLabel')}</span><span className="text-[#d6aa76]">{t('captures')}: {state.captures[me].length}</span></div>
           <div className="felt-table chkobba-real-table relative mx-auto grid min-h-[17rem] w-full grid-cols-2 content-center justify-items-center gap-1 rounded-xl p-5 sm:min-h-[20rem]">
             <div className="chkobba-deck-stack" aria-label={`${state.deck.length} cards in deck`}><span>✦</span><small>{state.deck.length}</small></div>
-            <div className="chkobba-table-cards">
+            <div className="chkobba-table-cards col-span-2">
               {state.table.map((card: Card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
               {!state.table.length && <span className="col-span-2 text-sm text-[#d8d0b1]">{t('clearTable')}</span>}
             </div>

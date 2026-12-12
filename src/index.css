@@ -107,7 +107,7 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .playing-card-small { width: 48px; height: 70px; padding: 4px; }.playing-card-small .card-art { inset: 16px 6px; font-size: 14px; }.playing-card-small .card-face-art b { font-size: 22px; }.playing-card-small .card-corner { font-size: 10px; }
 .playing-card-chkobba { width: 74px; height: 110px; padding: 6px; border: 2px solid #171717; border-radius: 0; background: #fff; box-shadow: 0 5px 10px rgba(0,0,0,.26), inset 0 0 0 1px #fff; }
 .playing-card-chkobba .card-corner { font-family: Georgia,serif; font-size: 13px; }.playing-card-chkobba .card-corner span { font-size: 14px; }
-.chkobba-real-table { min-height: 19rem; border-radius: 48% / 42%; }
+.chkobba-real-table { width:min(100%,560px); aspect-ratio:1.15; min-height:0; border-radius:1.1rem; }
 .chkobba-table-cards { display:grid; grid-template-columns:repeat(2,74px); grid-auto-rows:110px; align-content:center; justify-content:center; gap:5px; }
 .chkobba-deck-stack { position:absolute; right:clamp(1rem,7%,3.5rem); top:50%; display:grid; width:54px; height:78px; place-items:center; border:3px double #d6bd8b; border-radius:3px; background:repeating-linear-gradient(45deg,#d9bc79 0 3px,#f3e7c7 3px 6px); color:#5f4526; transform:translateY(-50%) rotate(5deg); box-shadow:3px 4px 8px #08130d66; }
 .chkobba-deck-stack span { font-size:19px; }.chkobba-deck-stack small { position:absolute; right:-8px; bottom:-9px; display:grid; width:23px; height:23px; place-items:center; border-radius:50%; background:#f4ead8; color:#2b1d13; font-size:10px; font-weight:700; }
