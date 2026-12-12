@@ -17,6 +17,7 @@ import {
   Spade,
   CircleDot,
   Layers3,
+  Dices,
 } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
 import { useLanguage } from '../lib/language';
@@ -24,6 +25,7 @@ import { useLanguage } from '../lib/language';
 const games = [
   {
     name: 'Chess',
+    nameKey: 'chessName', detailKey:'chessDesc',
     localName: 'Chetranj',
     detail: 'Classic strategy, café style.',
     icon: <Crown size={24} strokeWidth={1.6} />,
@@ -33,6 +35,7 @@ const games = [
   },
   {
     name: 'Chkobba',
+    nameKey: 'chkobbaName', detailKey:'chkobbaDesc',
     localName: 'Chkobba',
     detail: 'A quick round of Tunisian cards.',
     icon: <Spade size={24} strokeWidth={1.6} />,
@@ -42,6 +45,7 @@ const games = [
   },
   {
     name: 'Dama',
+    nameKey: 'damaName', detailKey:'damaDesc',
     localName: 'Dama',
     detail: 'Line up your next capture.',
     icon: <CircleDot size={24} strokeWidth={1.6} />,
@@ -51,12 +55,23 @@ const games = [
   },
   {
     name: 'Rami',
+    nameKey: 'ramiName', detailKey:'ramiDesc',
     localName: 'Rami',
     detail: 'Build your hand, beat the table.',
     icon: <Layers3 size={24} strokeWidth={1.6} />,
     status: 'PLAY NOW',
     live: true,
     accent: 'from-[#68618c]/25 to-[#39344e]/10',
+  },
+  {
+    name: 'Ludo',
+    nameKey: 'ludoName', detailKey:'ludoDesc',
+    localName: 'Ludu · Tunisian café table',
+    detail: 'Roll the die, race your pieces, and send rivals home.',
+    icon: <Dices size={24} strokeWidth={1.6} />,
+    status: 'PLAY NOW',
+    live: true,
+    accent: 'from-[#9f7040]/25 to-[#425b43]/15',
   },
 ];
 
@@ -109,13 +124,13 @@ export const Landing: React.FC = () => {
   return (
     <main className="mx-auto w-full max-w-6xl pb-24 text-[#f4ead8]">
       <header className="cafe-header flex items-center justify-between border-b border-[#e5c99c]/10 py-5">
-        <a href="/" className="flex items-center gap-3" aria-label="Torcheg home">
+        <a href="/" className="flex items-center gap-3" aria-label={t('homeAria')}>
           <span className="grid h-11 w-11 place-items-center rounded-2xl border border-[#e1b06b]/25 bg-[#3a261c] text-[#e1b06b] shadow-lg">
             <Coffee size={21} />
           </span>
           <span>
             <span className="block font-serif text-xl font-bold tracking-wide">torcheg</span>
-            <span className="block text-[10px] uppercase tracking-[.25em] text-[#c39b6d]/75">the tunisian games café</span>
+            <span className="block text-[10px] uppercase tracking-[.25em] text-[#c39b6d]/75">{t('cafe')}</span>
           </span>
         </a>
         <nav className="flex items-center gap-2 sm:gap-4">
@@ -130,7 +145,7 @@ export const Landing: React.FC = () => {
       <section className="grid gap-8 pb-12 pt-12 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-16 lg:pt-16">
         <div>
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#d3a66b]/20 bg-[#4b3021]/40 px-3 py-1.5 text-xs text-[#dfba8c]">
-            <Sparkles size={14} /> A little friendly competition
+            <Sparkles size={14} /> {t('competition')}
           </div>
           <h1 className="max-w-2xl font-serif text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
             {t('welcome')}<br />
@@ -145,10 +160,10 @@ export const Landing: React.FC = () => {
               disabled={busy}
               className="inline-flex items-center gap-2 rounded-xl bg-[#c78348] px-5 py-3.5 font-semibold text-[#24160f] shadow-[0_10px_30px_#9c572d33] transition hover:-translate-y-0.5 hover:bg-[#dfa064] disabled:cursor-wait disabled:opacity-70"
             >
-              <Plus size={18} /> {busy ? 'Opening table…' : 'Start a chess table'}
+              <Plus size={18} /> {busy ? t('opened') : t('heroStart')}
             </button>
             <a href="#games" className="inline-flex items-center gap-2 rounded-xl border border-[#e5c99c]/15 bg-[#33241a]/50 px-5 py-3.5 font-medium text-[#ead8bf] transition hover:border-[#d3a66b]/40 hover:bg-[#3b291d]">
-              Browse the games <ArrowDownRight size={17} />
+              {t('browse')} <ArrowDownRight size={17} />
             </a>
           </div>
           <div className="mt-7 flex items-center gap-2 text-xs text-[#9f8c76]">
@@ -164,16 +179,16 @@ export const Landing: React.FC = () => {
           <div className="relative flex h-full min-h-[220px] flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs uppercase tracking-[.22em] text-[#d3a66b]">At the table</span>
-                <h2 className="mt-2 font-serif text-3xl">The next move is yours.</h2>
+                <span className="text-xs uppercase tracking-[.22em] text-[#d3a66b]">{t('atTable')}</span>
+                <h2 className="mt-2 font-serif text-3xl">{t('nextMove')}</h2>
               </div>
               <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[#e1b06b]/20 bg-[#1f1712]/60 text-[#e1b06b]">
                 <Crown size={24} />
               </span>
             </div>
             <div className="mt-8 flex items-end justify-between gap-5">
-              <p className="max-w-xs text-sm leading-6 text-[#c5b29d]">Chess is ready to play. Pick a side, send your room link, and settle it over a virtual coffee.</p>
-              <button onClick={() => handleCreateGame('chess')} disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#d49a5d] text-[#24160f] transition hover:scale-105 hover:bg-[#e2ae74] disabled:opacity-60" aria-label="Create chess table">
+              <p className="max-w-xs text-sm leading-6 text-[#c5b29d]">{t('chessReady')}</p>
+              <button onClick={() => handleCreateGame('chess')} disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#d49a5d] text-[#24160f] transition hover:scale-105 hover:bg-[#e2ae74] disabled:opacity-60" aria-label={t('openChessAria')}>
                 <ArrowRight size={20} />
               </button>
             </div>
@@ -185,14 +200,14 @@ export const Landing: React.FC = () => {
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
             <div className="text-xs uppercase tracking-[.22em] text-[#b58a5d]">{t('chooseTable')}</div>
-            <h2 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">Games on the menu</h2>
+            <h2 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">{t('menuTitle')}</h2>
           </div>
-          <span className="hidden text-sm text-[#9f8c76] sm:block">More tables are being prepared</span>
+          <span className="hidden text-sm text-[#9f8c76] sm:block">{t('gamesSubtitle')}</span>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
           <div><p className="text-sm font-semibold text-[#f4ead8]">{t('computer')}</p><p className="text-xs text-[#9f8c76]">{t('practice')} · Chess, Dama, Chkobba and Rami</p></div>
-          <div className="flex items-center gap-2"><label htmlFor="bot-difficulty" className="text-xs text-[#c8b49a]">Difficulty</label><select id="bot-difficulty" value={difficulty} onChange={(e)=>setDifficulty(e.target.value)} className="rounded-lg border border-[#d6aa76]/20 bg-[#17110d] px-3 py-2 text-sm text-[#f4ead8]"><option value="easy">{t('easy')}</option><option value="medium">{t('medium')}</option><option value="hard">{t('hard')}</option></select></div>
+          <div className="flex items-center gap-2"><label htmlFor="bot-difficulty" className="text-xs text-[#c8b49a]">{t('difficultyLabel')}</label><select id="bot-difficulty" value={difficulty} onChange={(e)=>setDifficulty(e.target.value)} className="rounded-lg border border-[#d6aa76]/20 bg-[#17110d] px-3 py-2 text-sm text-[#f4ead8]"><option value="easy">{t('easy')}</option><option value="medium">{t('medium')}</option><option value="hard">{t('hard')}</option></select></div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -201,16 +216,16 @@ export const Landing: React.FC = () => {
               <div className="flex items-start justify-between">
                 <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-[#17120e]/45 text-[#e0ae74]">{game.icon}</span>
                 <span className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-[.12em] ${game.live ? 'border-[#a7b27b]/25 bg-[#667248]/15 text-[#c1ce96]' : 'border-[#e5c99c]/10 bg-black/10 text-[#aa9985]'}`}>
-                  {game.status}
+                  {t('playNow')}
                 </span>
               </div>
-              <h3 className="mt-5 font-serif text-2xl font-semibold">{game.name}</h3>
+              <h3 className="mt-5 font-serif text-2xl font-semibold">{t(game.nameKey)}</h3>
               <p className="mt-1 text-xs uppercase tracking-[.15em] text-[#d2ad80]/70">{game.localName}</p>
-              <p className="mt-3 min-h-10 text-sm leading-5 text-[#c5b29d]">{game.detail}</p>
+              <p className="mt-3 min-h-10 text-sm leading-5 text-[#c5b29d]">{t(game.detailKey)}</p>
               {game.live ? (
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">{t('openTable')} <ArrowRight size={15} /></button><button onClick={() => handleSolo(game.name.toLowerCase())} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d3a66b]/25 px-2.5 py-1.5 text-xs font-semibold text-[#e7c89f] hover:bg-[#3b291d]">{t('play')} vs bot</button></div>
               ) : (
-                <span className="mt-4 inline-flex items-center gap-2 text-sm text-[#9f8c76]"><Gamepad2 size={15} /> On the way</span>
+                <span className="mt-4 inline-flex items-center gap-2 text-sm text-[#9f8c76]"><Gamepad2 size={15} /> {t('comingSoon')}</span>
               )}
             </article>
           ))}
@@ -222,12 +237,12 @@ export const Landing: React.FC = () => {
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4b3021] text-[#d5a367]"><Headphones size={19} /></span>
             <div>
-              <div className="font-serif text-xl">Room radio</div>
-              <div className="text-xs text-[#9f8c76]">A shared soundtrack for the table</div>
+              <div className="font-serif text-xl">{t('roomMusic')}</div>
+              <div className="text-xs text-[#9f8c76]">{t('sharedSound')}</div>
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-[#d3a66b]/20 bg-black/10 px-3 py-3 text-xs text-[#aa9985]">
-            <Radio size={15} className="text-[#d5a367]" /> Paste a YouTube link after you open a room
+            <Radio size={15} className="text-[#d5a367]" /> {t('pasteYoutube')}
           </div>
         </div>
 
@@ -236,12 +251,12 @@ export const Landing: React.FC = () => {
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4b3021] text-[#d5a367]"><Sparkles size={18} /></span>
               <div>
-                <div className="font-serif text-xl">The café shop</div>
-                <div className="text-xs text-[#9f8c76]">Earn points, collect stickers, make some noise</div>
+                <div className="font-serif text-xl">{t('cafeShopHeading')}</div>
+                <div className="text-xs text-[#9f8c76]">{t('shopLine')}</div>
               </div>
             </div>
             <Link to="/shop" className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d3a66b]/25 px-3 py-2 text-xs font-semibold text-[#e0ae74] transition hover:bg-[#3b291d]">
-              Visit the shop <ArrowRight size={14} />
+              {t('visitShop')} <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -249,27 +264,27 @@ export const Landing: React.FC = () => {
 
       <section className="mt-8 rounded-2xl border border-[#e5c99c]/10 bg-[#17120e]/45 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
         <div>
-          <div className="font-serif text-xl">Joining friends?</div>
-          <p className="mt-1 text-sm text-[#9f8c76]">Enter the code from their room link. This quick join opens chess; game links open their own table.</p>
+          <div className="font-serif text-xl">{t('joinFriends')}</div>
+          <p className="mt-1 text-sm text-[#9f8c76]">{t('roomCodeHelp')}</p>
         </div>
         <form onSubmit={handleJoin} className="mt-4 flex w-full max-w-md gap-2 sm:mt-0">
           <input
             type="text"
             value={joinId}
             onChange={(e) => setJoinId(e.target.value)}
-            placeholder="Room code"
-            aria-label="Room code"
+            placeholder={t('roomCode')}
+            aria-label={t('roomCode')}
             className="min-w-0 flex-1 rounded-xl border border-[#e5c99c]/15 bg-[#0f0c09]/70 px-4 py-3 text-sm text-[#f4ead8] outline-none transition placeholder:text-[#756452] focus:border-[#d3a66b]/50"
           />
           <button type="submit" disabled={!joinId.trim() || busy} className="inline-flex items-center gap-2 rounded-xl border border-[#d3a66b]/20 bg-[#3d291b] px-4 py-3 text-sm font-semibold text-[#e7c89f] transition hover:bg-[#503522] disabled:cursor-not-allowed disabled:opacity-40">
-            Join <ArrowRight size={16} />
+            {t('join')} <ArrowRight size={16} />
           </button>
         </form>
       </section>
 
       <footer className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#e5c99c]/10 pt-5 text-xs text-[#806d59] sm:flex-row">
-        <span className="inline-flex items-center gap-2"><Coffee size={14} /> Torcheg · made for long café nights</span>
-        <span className="inline-flex items-center gap-2"><AudioLines size={14} /> Sit back, play a round</span>
+        <span className="inline-flex items-center gap-2"><Coffee size={14} /> Torcheg · {t('cafeFooter')}</span>
+        <span className="inline-flex items-center gap-2"><AudioLines size={14} /> {t('sitPlay')}</span>
       </footer>
     </main>
   );

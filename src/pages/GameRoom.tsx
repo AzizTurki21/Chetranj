@@ -4,13 +4,14 @@ import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
 import { Chessboard as ChessboardComponent } from 'react-chessboard';
 import { useLanguage } from '../lib/language';
+import { GameReactions } from '../components/GameReactions';
 
 const Chessboard = ChessboardComponent as any;
 
 export const GameRoom: React.FC = () => {
   const { roomId } = useParams();
-  const { game, color, turn, makeMove, status, winner, opponentConnected, multiplayerConfigured, joinRoom, roomId: activeRoomId, resetGame } = useGame();
-  const { awardWin } = useAuth();
+  const { game, color, turn, makeMove, status, winner, opponentConnected, multiplayerConfigured, joinRoom, roomId: activeRoomId, resetGame, sharedState, setSharedState } = useGame();
+  const { awardWin, inventory, points } = useAuth();
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
   const [copied, setCopied] = useState(false);
@@ -157,6 +158,8 @@ export const GameRoom: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const sendReaction=(item:string)=>setSharedState({...sharedState,reaction:{item,from:color==='b'?1:0,at:Date.now()}});
+
   const isGameOver = game.isGameOver();
 
   useEffect(() => {
@@ -172,40 +175,40 @@ export const GameRoom: React.FC = () => {
       <header className="chess-topbar mb-5 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
-          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `Practice · ${difficulty} · no points` : roomId}</span></div>
+          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('tableLabel')}</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `${t('localPractice')} · ${t(difficulty)}` : roomId}</span></div>
           <button
             onClick={copyLink}
             className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5"
           >
-            {copied ? 'Copied!' : 'Copy Link'}
+            {copied ? t('copied') : t('copy')}
           </button>
         </div>
         <div className={`inline-flex items-center gap-2 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>
           <span className={`h-2 w-2 rounded-full ${opponentConnected ? 'bg-[#a7b27b]' : 'bg-[#c3915e]'}`} />
           {solo ? `Computer · ${difficulty}` : !multiplayerConfigured
-            ? 'Multiplayer is not configured for this deployment'
+            ? t('multiplayerMissing')
             : opponentConnected
-              ? 'Opponent Online'
-              : 'Waiting for opponent to join...'}
+              ? t('opponentOnline')
+              : t('waitingOpponent')}
         </div>
       </header>
 
       <section className="chess-status mb-5 w-full max-w-[540px] rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3 text-center">
         {isGameOver ? (
           <div>
-            <h2 className="text-2xl font-bold text-red-400">GAME OVER</h2>
+            <h2 className="text-2xl font-bold text-red-400">{t('gameOver')}</h2>
             <p className="text-lg">
-              {winner === 'draw' ? 'Draw' : `${winner === 'w' ? 'White' : 'Black'} Wins!`}
+              {winner === 'draw' ? t('drawResult') : t(winner === 'w' ? 'whiteWins' : 'blackWins')}
             </p>
             {rewardNotice && <p className="mt-2 text-sm text-amber-300">{rewardNotice}</p>}
           </div>
         ) : (
           <div>
             <h2 className="text-xl font-semibold">
-              {solo ? (turn === 'w' ? t('yourTurn') : t('botTurn')) : `${turn === 'w' ? 'White' : 'Black'}'s Turn`}
+              {solo ? (turn === 'w' ? t('yourTurn') : t('botTurn')) : t(turn === 'w' ? 'whiteTurn' : 'blackTurn')}
             </h2>
             {game.inCheck() && (
-              <p className="text-red-400 font-bold animate-pulse">CHECK!</p>
+              <p className="text-red-400 font-bold animate-pulse">{t('check')}</p>
             )}
           </div>
         )}
@@ -237,11 +240,11 @@ export const GameRoom: React.FC = () => {
       </div>
       </div>
 
-      <div className="chess-player-card mt-4 flex w-full max-w-[540px] items-center justify-between rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
+      <div className="chess-player-card relative mt-4 flex w-full max-w-[540px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
         <p className="text-sm text-[#aa9985]">
-          {solo ? `${t('yourTurn')} · Bot: ${difficulty}` : <>Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span></>}
+          {solo ? `${t('yourTurn')} · ${t('computer')}: ${t(difficulty)}` : <>{t('seat')} <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? t('white') : color === 'b' ? t('black') : t('chooseSideShort')}</span></>}
         </p>
-        <span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? 'Your turn' : 'Computer turn') : turn === color ? 'Your turn' : 'Friend’s turn'}</span>
+        <div className="flex items-center gap-2"><span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? t('yourTurn') : t('computer')) : turn === color ? t('yourTurn') : t('friendTurn')}</span><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={color==='b'?1:0}/><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm">{points} pts</span></div>
       </div>
     </main>
   );

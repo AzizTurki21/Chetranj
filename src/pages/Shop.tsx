@@ -5,8 +5,8 @@ import { useAuth } from '../lib/authContext';
 import { useLanguage } from '../lib/language';
 
 const items = [
-  { id: 'sticker', name: 'Coffee sticker pack', detail: 'Drop a tiny café sticker in your game room.', price: 20, icon: Sticker },
-  { id: 'sound', name: 'Pocket soundboard', detail: 'Add a celebratory sound to your room reactions.', price: 35, icon: Volume2 },
+  { id: 'sticker', nameKey: 'stickerProduct', detailKey: 'stickerDetail', price: 20, icon: Sticker },
+  { id: 'sound', nameKey: 'soundProduct', detailKey: 'soundDetail', price: 35, icon: Volume2 },
 ];
 
 export const Shop: React.FC = () => {
@@ -40,13 +40,13 @@ export const Shop: React.FC = () => {
               const isOwned = inventory.includes(item.id);
               return <article key={item.id} className="rounded-2xl border border-white/10 bg-[#120e0b]/45 p-5">
                 <div className="flex items-start justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#4b3021] text-[#e1b06b]"><Icon size={20} /></span><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1 text-xs text-[#b8a48c]">{item.price} pts</span></div>
-                <h2 className="mt-5 font-serif text-2xl">{item.name}</h2><p className="mt-2 min-h-10 text-sm leading-5 text-[#a28d72]">{item.detail}</p>
+                <h2 className="mt-5 font-serif text-2xl">{t(item.nameKey)}</h2><p className="mt-2 min-h-10 text-sm leading-5 text-[#a28d72]">{t(item.detailKey)}</p>
                 <button onClick={() => void buy(item.id)} disabled={isOwned || points < item.price || walletLoading || Boolean(busyItem)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#c78348] px-4 py-3 text-sm font-semibold text-[#24160f] disabled:cursor-not-allowed disabled:opacity-40">{isOwned ? <><Check size={16} /> {t('owned')}</> : busyItem === item.id ? t('buying') : <><Coffee size={16} /> {t('getItem')}</>}</button>
               </article>;
             })}
           </div>
         )}
-        <p className="mt-6 text-xs text-[#88745e]">Points and shop inventory are stored in your Supabase account. Guest wallets can be linked to Google from your account page.</p>
+        <p className="mt-6 text-xs text-[#88745e]">{t('walletStored')}</p>
         {(message || error) && <p role="status" className="mt-3 text-sm text-[#c7d39c]">{message || error}</p>}
       </section>
     </main>

@@ -228,6 +228,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setRoomId(null);
     setColor('w'); colorRef.current = 'w';
     setOpponentConnected(false); setStatus('playing');
+    sharedStateRef.current = null; setSharedStateValue(null);
   };
 
   const setSharedState = (state: any) => {
