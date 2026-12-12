@@ -26,7 +26,7 @@ function makeInitial(game: string, targetScore = 11, previous?: State): State {
     const board = Array.from({ length: 8 }, () => Array(8).fill(0));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = -1;
     for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = 1;
-    return { board, turn: 0, winner: null, moves: 0, gameKey: game };
+    return { board, turn: 0, winner: null, moves: 0, gameKey: game, chainFrom: null };
   }
   const deck = shuffle(game === 'rami' ? deck54() : deck40());
   if (game === 'chkobba') return {
@@ -173,6 +173,7 @@ export const GamesRoom: React.FC = () => {
 
   function moveDama(fromRow: number, fromCol: number, toRow: number, toCol: number) {
     if (locked) return;
+    if (state.chainFrom && (state.chainFrom.row !== fromRow || state.chainFrom.col !== fromCol)) return;
     const board = state.board.map((row: number[]) => [...row]);
     const piece = board[fromRow][fromCol];
     if (!piece || Math.sign(piece) !== (me === 0 ? 1 : -1)) return;
@@ -196,7 +197,10 @@ export const GamesRoom: React.FC = () => {
     board[toRow][toCol] = !king && (toRow === 0 || toRow === 7) ? piece * 2 : piece;
     if (Math.abs(dr) === 2) board[(fromRow + toRow) / 2][(fromCol + toCol) / 2] = 0;
     const enemy = board.flat().filter((p: number) => p && Math.sign(p) !== Math.sign(piece)).length;
-    update({ ...state, board, turn: 1 - me, moves: state.moves + 1, winner: enemy === 0 ? me : null });
+    const landedPiece = board[toRow][toCol];
+    const directions = Math.abs(landedPiece) === 2 ? [-1, 1] : [playerSign === 1 ? -1 : 1];
+    const canContinue = Math.abs(dr) === 2 && directions.some((rr) => [-1, 1].some((cc) => board[toRow + rr]?.[toCol + cc] && Math.sign(board[toRow + rr][toCol + cc]) !== playerSign && board[toRow + rr * 2]?.[toCol + cc * 2] === 0));
+    update({ ...state, board, turn: canContinue ? me : 1 - me, chainFrom: canContinue ? { row: toRow, col: toCol } : null, moves: state.moves + 1, winner: enemy === 0 ? me : null });
   }
 
   function playChkobba() {
@@ -304,6 +308,7 @@ export const GamesRoom: React.FC = () => {
         const moves: Array<[number, number, number, number]> = [];
         state.board.forEach((row: number[], r: number) => row.forEach((piece: number, c: number) => {
           if (piece >= 0) return;
+          if (state.chainFrom && (state.chainFrom.row !== r || state.chainFrom.col !== c)) return;
           const king = Math.abs(piece) === 2;
           for (const dr of (king ? [-1, 1] : [1])) for (const dc of [-1, 1]) {
             for (const step of [1, 2]) {
@@ -328,7 +333,9 @@ export const GamesRoom: React.FC = () => {
         const [fr,fc,tr,tc] = selected; const board = state.board.map((row: number[]) => [...row]); const captured = Math.abs(tr-fr) === 2;
         const piece = board[fr][fc]; board[fr][fc]=0; board[tr][tc] = piece === -1 && tr===7 ? -2 : piece;
         if(captured) board[(fr+tr)/2][(fc+tc)/2]=0;
-        update({ ...state, board, turn: 0, moves: state.moves+1, winner: board.flat().filter((p:number)=>p>0).length===0 ? 1 : null });
+        const landed=board[tr][tc]; const directions=Math.abs(landed)===2?[-1,1]:[1];
+        const canContinue=captured&&directions.some((dr)=>[-1,1].some((dc)=>board[tr+dr]?.[tc+dc]>0&&board[tr+dr*2]?.[tc+dc*2]===0));
+        update({ ...state, board, turn: canContinue?1:0, chainFrom:canContinue?{row:tr,col:tc}:null, moves: state.moves+1, winner: board.flat().filter((p:number)=>p>0).length===0 ? 1 : null });
       } else if (game === 'chkobba') {
         const hand: Card[] = state.hands[1]; const table: Card[] = state.table;
         if (!hand.length) return;
@@ -403,7 +410,7 @@ export const GamesRoom: React.FC = () => {
                   const [fromRow, fromCol] = chosenCard.split(',').map(Number);
                   moveDama(fromRow, fromCol, r, c);
                   setChosenCard(null);
-                } else if (piece && Math.sign(piece) === (me === 0 ? 1 : -1)) setChosenCard(`${r},${c}`);
+                } else if (piece && Math.sign(piece) === (me === 0 ? 1 : -1) && (!state.chainFrom || state.chainFrom.row === r && state.chainFrom.col === c)) setChosenCard(`${r},${c}`);
               }} className={`grid place-items-center ${dark ? 'bg-[#72503b]' : 'bg-[#d5b68f]'} ${selectedSquare ? 'ring-4 ring-inset ring-[#e8bf7c]' : ''}`} aria-label={`Square ${r + 1}, ${c + 1}`}>
                 {piece !== 0 && <span className={`dama-piece grid h-[72%] w-[72%] place-items-center rounded-full border-[3px] text-xl shadow-lg sm:text-3xl ${piece > 0 ? 'border-[#f2dfbd] bg-[#f7eddc] text-[#4c3525]' : 'border-[#5a4030] bg-[#261b15] text-[#e8d2b3]'}`}>{Math.abs(piece) === 2 && <Crown size={18} strokeWidth={2.8} aria-label="King" />}</span>}
               </button>;
