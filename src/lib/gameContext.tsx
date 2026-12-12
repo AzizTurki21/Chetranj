@@ -24,6 +24,16 @@ interface GameContextType {
   setSharedState: (state: any) => void;
   musicTrack: string;
   setMusicTrack: (track: string) => void;
+  roomMessages: { id: string; playerId: string; text: string; at: number }[];
+  musicQueue: string[];
+  musicPlaying: boolean;
+  musicStartedAt: number | null;
+  sendRoomMessage: (text: string) => void;
+  enqueueMusic: (track: string) => void;
+  skipMusic: () => void;
+  stopMusic: () => void;
+  resumeMusic: () => void;
+  clearRoomExperience: () => void;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -41,10 +51,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [status, setStatus] = useState('waiting'); // waiting, playing
   const [sharedState, setSharedStateValue] = useState<any>(null);
   const [musicTrack, setMusicTrackValue] = useState('');
+  const [roomMessages, setRoomMessages] = useState<GameContextType['roomMessages']>([]);
+  const [musicQueue, setMusicQueue] = useState<string[]>([]);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicStartedAt, setMusicStartedAt] = useState<number | null>(null);
+  const roomExperienceRef = useRef({ messages: roomMessages, queue: musicQueue, playing: musicPlaying, startedAt: musicStartedAt });
   const sharedStateRef = useRef<any>(null);
   const musicTrackRef = useRef('');
   const canPickColorRef = useRef(canPickColor);
-  useEffect(() => { sharedStateRef.current = sharedState; musicTrackRef.current = musicTrack; canPickColorRef.current = canPickColor; }, [sharedState, musicTrack, canPickColor]);
+  useEffect(() => { sharedStateRef.current = sharedState; musicTrackRef.current = musicTrack; canPickColorRef.current = canPickColor; roomExperienceRef.current = { messages: roomMessages, queue: musicQueue, playing: musicPlaying, startedAt: musicStartedAt }; }, [sharedState, musicTrack, canPickColor, roomMessages, musicQueue, musicPlaying, musicStartedAt]);
   
   useEffect(() => {
     localStorage.setItem('chetranj_pid', playerId);
@@ -66,6 +81,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     channel
       .on('broadcast', { event: 'game_state' }, ({ payload }) => { sharedStateRef.current = payload.state; setSharedStateValue(payload.state); })
       .on('broadcast', { event: 'music_track' }, ({ payload }) => { musicTrackRef.current = payload.track || ''; setMusicTrackValue(payload.track || ''); })
+      .on('broadcast', { event: 'room_chat' }, ({ payload }) => { setRoomMessages(current => [...current.slice(-79), payload.message]); })
+      .on('broadcast', { event: 'room_music_state' }, ({ payload }) => {
+        const next = payload.state || {};
+        setMusicTrackValue(next.track || ''); musicTrackRef.current = next.track || '';
+        setMusicQueue(next.queue || []); setMusicPlaying(Boolean(next.playing)); setMusicStartedAt(next.startedAt || null);
+        roomExperienceRef.current = { ...roomExperienceRef.current, queue: next.queue || [], playing: Boolean(next.playing), startedAt: next.startedAt || null };
+      })
       .on('broadcast', { event: 'move' }, ({ payload }) => {
         const newGame = new Chess(payload.fen);
         setGame(newGame);
@@ -97,9 +119,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   setOpponentConnected(count > 1);
   if (count > 1) setStatus('playing');
-  if (count > 1 && canPickColorRef.current) {
+      if (count > 1 && canPickColorRef.current) {
     if (sharedStateRef.current) channel.send({ type: 'broadcast', event: 'game_state', payload: { state: sharedStateRef.current } });
     if (musicTrackRef.current) channel.send({ type: 'broadcast', event: 'music_track', payload: { track: musicTrackRef.current } });
+        const experience = roomExperienceRef.current;
+        channel.send({ type: 'broadcast', event: 'room_music_state', payload: { state: { track: musicTrackRef.current, queue: experience.queue, playing: experience.playing, startedAt: experience.startedAt } } });
   }
 
   // CRITICAL: If I am the host and I have a color, 
@@ -152,6 +176,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sharedStateRef.current = null;
     setMusicTrackValue('');
     musicTrackRef.current = '';
+    setRoomMessages([]); setMusicQueue([]); setMusicPlaying(false); setMusicStartedAt(null);
+    roomExperienceRef.current = { messages: [], queue: [], playing: false, startedAt: null };
     setOpponentConnected(false);
     setStatus('waiting');
     return newRoomId;
@@ -167,6 +193,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sharedStateRef.current = null;
     setMusicTrackValue('');
     musicTrackRef.current = '';
+    setRoomMessages([]); setMusicQueue([]); setMusicPlaying(false); setMusicStartedAt(null);
+    roomExperienceRef.current = { messages: [], queue: [], playing: false, startedAt: null };
     setOpponentConnected(false);
   }
   setRoomId(id);
@@ -225,14 +253,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   }, [game, roomId]);
 
-  const resetGame = () => {
+  const resetGame = useCallback(() => {
     const newGame = new Chess();
     setGame(newGame);
     setRoomId(null);
     setColor('w'); colorRef.current = 'w';
     setOpponentConnected(false); setStatus('playing');
     sharedStateRef.current = null; setSharedStateValue(null);
-  };
+    setRoomMessages([]); setMusicQueue([]); setMusicPlaying(false); setMusicStartedAt(null); setMusicTrackValue(''); musicTrackRef.current = '';
+  }, []);
 
   const setSharedState = (state: any) => {
     sharedStateRef.current = state;
@@ -248,6 +277,34 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       channelRef.current.send({ type: 'broadcast', event: 'music_track', payload: { track } });
     }
   };
+
+  const sendRoomMessage = (text: string) => {
+    const message = { id: uuidv4(), playerId, text: text.slice(0, 400), at: Date.now() };
+    setRoomMessages(current => [...current.slice(-79), message]);
+    if (roomId && isSupabaseConfigured && channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'room_chat', payload: { message } });
+  };
+  const publishMusicState = (track: string, queue: string[], playing: boolean) => {
+    const startedAt = playing ? Date.now() : null;
+    setMusicTrackValue(track); musicTrackRef.current = track; setMusicQueue(queue); setMusicPlaying(playing); setMusicStartedAt(startedAt);
+    roomExperienceRef.current = { ...roomExperienceRef.current, queue, playing, startedAt };
+    if (roomId && isSupabaseConfigured && channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'room_music_state', payload: { state: { track, queue, playing, startedAt } } });
+  };
+  const enqueueMusic = (track: string) => {
+    const currentTrack = musicTrackRef.current;
+    if (!currentTrack || !roomExperienceRef.current.playing) publishMusicState(track, roomExperienceRef.current.queue, true);
+    else {
+      const queue = [...roomExperienceRef.current.queue, track]; setMusicQueue(queue); roomExperienceRef.current = { ...roomExperienceRef.current, queue };
+      if (roomId && isSupabaseConfigured && channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'room_music_state', payload: { state: { track: currentTrack, queue, playing: true, startedAt: Date.now() } } });
+    }
+  };
+  const skipMusic = () => { const [next, ...queue] = roomExperienceRef.current.queue; publishMusicState(next || '', queue, Boolean(next)); };
+  const stopMusic = () => { if (musicTrackRef.current) publishMusicState(musicTrackRef.current, roomExperienceRef.current.queue, false); };
+  const resumeMusic = () => { const [next, ...queue] = roomExperienceRef.current.queue; publishMusicState(musicTrackRef.current || next || '', musicTrackRef.current ? roomExperienceRef.current.queue : queue, Boolean(musicTrackRef.current || next)); };
+  const clearRoomExperience = useCallback(() => {
+    setRoomMessages([]); setMusicQueue([]); setMusicPlaying(false); setMusicStartedAt(null); setMusicTrackValue(''); musicTrackRef.current = '';
+    roomExperienceRef.current = { messages: [], queue: [], playing: false, startedAt: null };
+    if (roomId && isSupabaseConfigured && channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'room_music_state', payload: { state: { track: '', queue: [], playing: false, startedAt: null } } });
+  }, [roomId]);
 
   const value = {
     game,
@@ -269,7 +326,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sharedState,
     setSharedState,
     musicTrack,
-    setMusicTrack
+    setMusicTrack,
+    roomMessages, musicQueue, musicPlaying, musicStartedAt, sendRoomMessage, enqueueMusic, skipMusic, stopMusic, resumeMusic, clearRoomExperience,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

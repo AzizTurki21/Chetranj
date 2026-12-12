@@ -83,8 +83,10 @@ export const Landing: React.FC = () => {
   const [joinId, setJoinId] = useState('');
   const [difficulty, setDifficulty] = useState('medium');
   const [busy, setBusy] = useState(false);
+  const [chkobbaIntent, setChkobbaIntent] = useState<'room' | 'bot' | null>(null);
 
   const handleCreateGame = async (game: string) => {
+    if (game === 'chkobba') { setChkobbaIntent('room'); return; }
     if (busy) return;
     setBusy(true);
     try {
@@ -95,7 +97,19 @@ export const Landing: React.FC = () => {
     }
   };
 
-  const handleSolo = (game: string) => navigate(`/solo/${game}?difficulty=${difficulty}`);
+  const handleSolo = (game: string) => {
+    if (game === 'chkobba') { setChkobbaIntent('bot'); return; }
+    navigate(`/solo/${game}?difficulty=${difficulty}`);
+  };
+  const startChkobba = async (target: 11 | 21) => {
+    if (chkobbaIntent === 'bot') navigate(`/solo/chkobba?difficulty=${difficulty}&target=${target}`);
+    else {
+      setBusy(true);
+      try { const id = await createRoom(); navigate(`/room/${id}/chkobba?target=${target}`); }
+      finally { setBusy(false); }
+    }
+    setChkobbaIntent(null);
+  };
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +139,7 @@ export const Landing: React.FC = () => {
       <nav className="flex items-center gap-2 sm:gap-4">
           <a href="#games" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('games')}</a>
           <Link to="/shop" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('shop')}</Link>
+          {user && <Link to="/friends" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('friendsTitle')}</Link>}
           <Link to="/settings" aria-label={t('settings')} title={t('settings')} className="rounded-full border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:text-[#f1c28d]"><Settings size={15}/></Link>
           <Link to="/account" className="inline-flex items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-3 py-2 text-xs text-[#e0ae74] hover:text-[#f1c28d]">
             <Coins size={14} /> {walletLoading ? '…' : points} <span className="hidden sm:inline">· {user ? t('account') : 'Sign in'}</span>
@@ -236,6 +251,7 @@ export const Landing: React.FC = () => {
         <span className="inline-flex items-center gap-2"><Coffee size={14} /> Torcheg · {t('cafeFooter')}</span>
         <span className="inline-flex items-center gap-2"><AudioLines size={14} /> {t('sitPlay')}</span>
       </footer>
+      {chkobbaIntent && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4" onClick={() => setChkobbaIntent(null)}><section role="dialog" aria-modal="true" aria-labelledby="chkobba-format-title" onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[#d6aa76]/30 bg-[#211811] p-6 shadow-2xl"><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('chkobbaName')}</p><h2 id="chkobba-format-title" className="mt-2 font-serif text-3xl">{t('chooseMatchLength')}</h2><p className="mt-2 text-sm text-[#b8a48c]">{t('playToScore')}</p><div className="mt-5 grid grid-cols-2 gap-3"><button disabled={busy} onClick={() => void startChkobba(11)} className="rounded-xl bg-[#c78348] px-4 py-4 text-left font-semibold text-[#24160f] disabled:opacity-50"><span className="block text-2xl font-serif">11</span>{t('pointsToWin')}</button><button disabled={busy} onClick={() => void startChkobba(21)} className="rounded-xl border border-[#d6aa76]/30 bg-[#33241a] px-4 py-4 text-left font-semibold text-[#f4ead8] disabled:opacity-50"><span className="block text-2xl font-serif">21</span>{t('pointsToWin')}</button></div><button onClick={() => setChkobbaIntent(null)} className="mt-5 text-sm text-[#b8a48c]">{t('close')}</button></section></div>}
     </main>
   );
 };

@@ -41,4 +41,3 @@ $$;
 
 revoke all on function public.torcheg_award_win(text, text) from public, anon;
 grant execute on function public.torcheg_award_win(text, text) to authenticated;
-

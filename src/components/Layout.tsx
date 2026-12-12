@@ -1,9 +1,20 @@
 import React from 'react';
 import { MusicPlayer } from './MusicPlayer';
 import { useLanguage } from '../lib/language';
+import { useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { useGame } from '../lib/gameContext';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { language, setLanguage } = useLanguage();
+  const { pathname } = useLocation();
+  const { resetGame, clearRoomExperience } = useGame();
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    const wasPlaying = previousPath.current.startsWith('/room/') || previousPath.current.startsWith('/solo/');
+    if (wasPlaying && pathname === '/') { clearRoomExperience(); resetGame(); }
+    previousPath.current = pathname;
+  }, [pathname, resetGame, clearRoomExperience]);
   return (
     <div className="min-h-screen bg-wood text-amber-50 relative overflow-hidden flex flex-col items-center">
       <div className="absolute inset-0 bg-black/20 pointer-events-none" />

@@ -120,8 +120,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateUsername = useCallback(async (username: string) => {
     const clean = username.trim();
     if (!user || clean.length < 3 || clean.length > 24) throw new Error('Username must be 3–24 characters.');
-    const { data, error: updateError } = await requireSupabase().auth.updateUser({ data: { username: clean, full_name: clean } });
+    const client = requireSupabase();
+    const { data: taken, error: lookupError } = await client.from('torcheg_profiles').select('user_id').eq('username_lower', clean.toLowerCase()).neq('user_id', user.id).maybeSingle();
+    if (lookupError) { setError(lookupError.message); throw lookupError; }
+    if (taken) throw new Error('That username is already in use.');
+    const { data, error: updateError } = await client.auth.updateUser({ data: { username: clean, full_name: clean } });
     if (updateError) { setError(updateError.message); throw updateError; }
+    const { error: profileError } = await client.from('torcheg_profiles').upsert({ user_id: user.id, username: clean, username_lower: clean.toLowerCase() }, { onConflict: 'user_id' });
+    if (profileError) { setError(profileError.message); throw profileError; }
     setUser(data.user);
   }, [user]);
 

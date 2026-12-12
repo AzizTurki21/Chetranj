@@ -21,7 +21,7 @@ function deck54(): Card[] {
 function shuffle<T,>(items: T[]): T[] {
   return [...items].sort(() => Math.random() - 0.5);
 }
-function makeInitial(game: string): State {
+function makeInitial(game: string, targetScore = 11, previous?: State): State {
   if (game === 'dama') {
     const board = Array.from({ length: 8 }, () => Array(8).fill(0));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = -1;
@@ -32,11 +32,31 @@ function makeInitial(game: string): State {
   if (game === 'chkobba') return {
     deck: deck.slice(10), table: deck.slice(0, 4), hands: [deck.slice(4, 7), deck.slice(7, 10)],
     captures: [[], []], turn: 0, winner: null, played: null, scores: [0, 0], gameKey: game,
+    targetScore: previous?.targetScore || targetScore, matchScores: previous?.matchScores || [0, 0], round: previous?.round || 1,
+    roundSummary: previous?.roundSummary || null, roundSummaryRound: previous?.roundSummaryRound || 0,
+    chkobbaCount: [0, 0], lastCaptor: null,
   };
   return {
     deck: deck.slice(21), discard: [deck[20]], hands: [deck.slice(0, 10), deck.slice(10, 20)],
     melds: [[], []], turn: 0, phase: 'draw', winner: null, scores: [0, 0], gameKey: game,
   };
+}
+function scoreChkobbaRound(captures: Card[][], chkobbaCount: number[]) {
+  const breakdown = captures.map((cards, player) => ({
+    karta: 0, bermila: 0, dinari: 0, hayya: cards.some(c => c.rank === 7 && c.suit === '♦') ? 1 : 0,
+    chkobba: chkobbaCount[player] || 0, total: 0,
+  }));
+  const tieAware = (values: number[], award: (player: number) => void) => {
+    if (values[0] !== values[1]) award(values[0] > values[1] ? 0 : 1);
+  };
+  tieAware(captures.map(cards => cards.length), p => { breakdown[p].karta = 1; });
+  tieAware(captures.map(cards => cards.filter(c => c.suit === '♦').length), p => { breakdown[p].dinari = 1; });
+  const sevens = captures.map(cards => cards.filter(c => c.rank === 7).length);
+  const sixes = captures.map(cards => cards.filter(c => c.rank === 6).length);
+  if (sevens[0] !== sevens[1]) breakdown[sevens[0] > sevens[1] ? 0 : 1].bermila = 1;
+  else tieAware(sixes, p => { breakdown[p].bermila = 1; });
+  breakdown.forEach(row => { row.total = row.karta + row.bermila + row.dinari + row.hayya + row.chkobba; });
+  return breakdown;
 }
 function combinations(cards: Card[], target: number): Card[][] {
   const found: Card[][] = [];
@@ -80,11 +100,12 @@ function cardName(card: Card) { return card.rank===0?card.suit:`${card.rank===1?
 export const GamesRoom: React.FC = () => {
   const { roomId, game: slug = 'chkobba' } = useParams();
   const game = slug === 'dama' || slug === 'rami' ? slug : 'chkobba';
-  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom } = useGame();
+  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom, clearRoomExperience } = useGame();
   const { points, inventory, walletLoading, awardWin, buyItem, error: walletError } = useAuth();
   const navigate = useNavigate();
   const solo = useLocation().pathname.startsWith('/solo/');
   const difficulty = new URLSearchParams(useLocation().search).get('difficulty') || 'medium';
+  const targetScore = new URLSearchParams(useLocation().search).get('target') === '21' ? 21 : 11;
   const { t } = useLanguage();
   const title = t(`${game}Name`);
   const [soloState, setSoloState] = useState<State | null>(null);
@@ -107,9 +128,9 @@ export const GamesRoom: React.FC = () => {
   }, [roomId, solo]);
 
   useEffect(() => {
-    if (solo && soloState?.gameKey !== game) setSoloState(makeInitial(game));
-    else if (!solo && !sharedState && canPickColor) setSharedState(makeInitial(game));
-  }, [sharedState, soloState, solo, canPickColor, game]);
+    if (solo && soloState?.gameKey !== game) setSoloState(makeInitial(game, targetScore));
+    else if (!solo && !sharedState && canPickColor) setSharedState(makeInitial(game, targetScore));
+  }, [sharedState, soloState, solo, canPickColor, game, targetScore]);
 
   useEffect(() => {
     if (solo || rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
@@ -144,6 +165,12 @@ export const GamesRoom: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [state?.celebration?.at]);
 
+  useEffect(() => {
+    if (game !== 'chkobba' || state?.winner === null || state?.winner === undefined) return;
+    const timer = window.setTimeout(clearRoomExperience, 7000);
+    return () => window.clearTimeout(timer);
+  }, [game, state?.winner, clearRoomExperience]);
+
   function moveDama(fromRow: number, fromCol: number, toRow: number, toCol: number) {
     if (locked) return;
     const board = state.board.map((row: number[]) => [...row]);
@@ -177,8 +204,11 @@ export const GamesRoom: React.FC = () => {
     if (!validCapture && captureOptions.length) { setNotice(t('forcedCapture')); return; }
     const table = [...state.table] as Card[];
     const captures = state.captures.map((list: Card[]) => [...list]);
+    const chkobbaCount = [...(state.chkobbaCount || [0, 0])];
+    let lastCaptor: number | null = state.lastCaptor ?? null;
     if (validCapture) {
       captures[me].push(card, ...selected);
+      lastCaptor = me;
       for (const take of selected) table.splice(table.findIndex((c) => c.id === take.id), 1);
     } else table.push(card);
     hand.splice(hand.findIndex((c) => c.id === card.id), 1);
@@ -191,18 +221,36 @@ export const GamesRoom: React.FC = () => {
       nextTurn = 0;
     }
     const lastPlay = hands[0].length === 0 && hands[1].length === 0 && deck.length === 0;
+    if (lastPlay && table.length) { const collector = lastCaptor ?? me; captures[collector].push(...table); table.length = 0; }
     const clearedTable = validCapture && table.length === 0 && !lastPlay;
+    if (clearedTable) chkobbaCount[me] += 1;
     const wonHayya = validCapture && (card.rank === 7 && card.suit === '♦' || selected.some((c) => c.rank === 7 && c.suit === '♦'));
     const celebrationKind = clearedTable && wonHayya ? 'both' : clearedTable ? 'chkobba' : wonHayya ? 'hayya' : null;
     const celebration = celebrationKind ? { kind: celebrationKind, player: me, at: Date.now() } : state.celebration;
     let winner: number | null = null;
     let scores = [...state.scores] as number[];
+    let matchScores = [...(state.matchScores || [0, 0])];
+    let roundSummary = state.roundSummary;
+    let roundSummaryRound = state.roundSummaryRound || 0;
+    let roundOver = false;
     if (hands[0].length === 0 && hands[1].length === 0 && deck.length === 0) {
-      const coinCount = captures.map((list: Card[]) => list.filter((c) => c.suit === '♦').length);
-      scores = captures.map((list: Card[], i: number) => list.length + coinCount[i] * 2);
-      winner = scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
+      roundSummary = scoreChkobbaRound(captures, chkobbaCount);
+      roundSummaryRound = state.round || 1;
+      scores = roundSummary.map((row: any) => row.total);
+      matchScores = matchScores.map((score, i) => score + scores[i]);
+      winner = matchScores[0] >= state.targetScore || matchScores[1] >= state.targetScore
+        ? matchScores[0] === matchScores[1] ? -1 : matchScores[0] > matchScores[1] ? 0 : 1 : null;
+      roundOver = winner === null;
     }
-    update({ ...state, table, captures, hands, deck, turn: nextTurn, winner, scores, celebration });
+    update({ ...state, table, captures, hands, deck, turn: nextTurn, winner, scores, matchScores, roundSummary, roundSummaryRound, roundOver, chkobbaCount, lastCaptor, celebration });
+  }
+
+  function startNextChkobbaRound() {
+    if (!state || game !== 'chkobba' || (!solo && !canPickColor) || !state.roundOver || state.winner !== null) return;
+    update(makeInitial('chkobba', state.targetScore, {
+      targetScore: state.targetScore, matchScores: state.matchScores, round: state.round + 1, roundSummary: state.roundSummary,
+      roundSummaryRound: state.roundSummaryRound,
+    }));
   }
 
   function drawRami(fromDiscard: boolean) {
@@ -278,17 +326,20 @@ export const GamesRoom: React.FC = () => {
         let pickedMove = options.length ? options[Math.floor(Math.random()*options.length)] : { card: hand[0], capture: [] as Card[] };
         if (difficulty !== 'easy' && options.length) pickedMove = options.sort((a,b) => b.capture.length-a.capture.length || Number(b.capture.some(c=>c.suit==='♦'))-Number(a.capture.some(c=>c.suit==='♦')))[0];
         const captures = state.captures.map((list:Card[], i:number) => i===1 ? [...list,pickedMove.card,...pickedMove.capture] : list);
+        let lastCaptor: number | null = pickedMove.capture.length ? 1 : (state.lastCaptor ?? null);
         const nextTable = pickedMove.capture.length ? table.filter((c:Card)=>!pickedMove.capture.some(x=>x.id===c.id)) : [...table,pickedMove.card];
         const hands = state.hands.map((h:Card[],i:number)=>i===1?h.filter(c=>c.id!==pickedMove.card.id):[...h]); let deck=[...state.deck]; let turn=0;
         if(!hands[0].length&&!hands[1].length&&deck.length){hands[0]=deck.splice(0,3);hands[1]=deck.splice(0,3);turn=0;}
         const lastPlay=hands[0].length===0&&hands[1].length===0&&deck.length===0;
+        if(lastPlay&&nextTable.length){const collector=lastCaptor??1;captures[collector].push(...nextTable);nextTable.length=0;}
         const clearedTable=pickedMove.capture.length>0&&nextTable.length===0&&!lastPlay;
+        const chkobbaCount=[...(state.chkobbaCount||[0,0])]; if(clearedTable) chkobbaCount[1] += 1;
         const wonHayya=pickedMove.capture.length>0&&(pickedMove.card.rank===7&&pickedMove.card.suit==='♦'||pickedMove.capture.some((c:Card)=>c.rank===7&&c.suit==='♦'));
         const celebrationKind=clearedTable&&wonHayya?'both':clearedTable?'chkobba':wonHayya?'hayya':null;
         const celebration=celebrationKind?{kind:celebrationKind,player:1,at:Date.now()}:state.celebration;
-        let winner=null; let scores=state.scores;
-        if(!hands[0].length&&!hands[1].length&&!deck.length){scores=captures.map((list:Card[])=>list.length+list.filter(c=>c.suit==='♦').length*2);winner=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1;}
-        update({...state,table:nextTable,captures,hands,deck,turn,winner,scores,celebration});
+        let winner=null; let scores=state.scores; let matchScores=[...(state.matchScores||[0,0])]; let roundSummary=state.roundSummary; let roundSummaryRound=state.roundSummaryRound||0; let roundOver=false;
+        if(!hands[0].length&&!hands[1].length&&!deck.length){roundSummary=scoreChkobbaRound(captures,chkobbaCount);roundSummaryRound=state.round||1;scores=roundSummary.map((row:any)=>row.total);matchScores=matchScores.map((score,i)=>score+scores[i]);winner=matchScores[0]>=state.targetScore||matchScores[1]>=state.targetScore?(matchScores[0]===matchScores[1]?-1:matchScores[0]>matchScores[1]?0:1):null;roundOver=winner===null;}
+        update({...state,table:nextTable,captures,hands,deck,turn,winner,scores,matchScores,roundSummary,roundSummaryRound,roundOver,chkobbaCount,lastCaptor,celebration});
       } else if (game === 'rami') {
         if (state.phase === 'draw') {
           const discardTop = state.discard[state.discard.length-1]; const hand:Card[] = state.hands[1];
@@ -352,6 +403,7 @@ export const GamesRoom: React.FC = () => {
         </section>
       )}
 
+      {game === 'chkobba' && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-2 text-sm"><span>{t('roundLabel')} {state.round || 1} · {t('matchTo')} {state.targetScore || targetScore}</span><span className="font-semibold text-[#e2b77f]">{state.matchScores?.[0] || 0} — {state.matchScores?.[1] || 0}</span></div>}
       {game === 'chkobba' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('tableCardsLabel')}</span><span className="text-[#d6aa76]">{t('captures')}: {state.captures[me].length}</span></div>
@@ -363,10 +415,12 @@ export const GamesRoom: React.FC = () => {
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={chosenCard===card.id} onClick={() => setChosenCard(card.id)} />)}
           </div></div>
           <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">{t('playSelected')} {picked.length ? t('playCapture') : t('playToTable')}</button>
-          <p className="mt-3 text-xs text-[#99836a]">{t('capturedTotal')}: {state.captures[0].length} — {state.captures[1].length} · {t('coinsDouble')}</p>
+          <p className="mt-3 text-xs text-[#99836a]">{t('capturedTotal')}: {state.captures[0].length} — {state.captures[1].length}</p>
           <a className="mt-3 inline-block text-[10px] text-[#90795f] underline decoration-[#90795f]/40 underline-offset-2" href="https://commons.wikimedia.org/wiki/Category:Chkobba" target="_blank" rel="noreferrer">{t('cardArtCredit')} · CC BY-SA 4.0 / CC0</a>
         </section>
       )}
+
+      {game === 'chkobba' && state.roundSummary && <section aria-live="polite" className="mt-4 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/90 p-4 sm:p-5"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-serif text-xl">{t('roundSummaryTitle')} · {t('roundLabel')} {state.roundSummaryRound}</h2><span className="text-xs text-[#c8b49a]">{t('matchTo')} {state.targetScore} · {t('matchScore')}</span></div><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="text-xs text-[#b8a48c]"><tr><th className="py-2">{t('category')}</th><th>{playerLabel(0)}</th><th>{solo ? t('computer') : playerLabel(1)}</th></tr></thead><tbody>{(['hayya','bermila','dinari','karta','chkobba'] as const).map(key => <tr key={key} className="border-t border-white/5"><th className="py-2 font-medium">{t(key)}</th><td>{state.roundSummary[0][key]}</td><td>{state.roundSummary[1][key]}</td></tr>)}<tr className="border-t border-[#d6aa76]/20 font-semibold text-[#e7c89f]"><th className="py-2">{t('roundPoints')}</th><td>{state.roundSummary[0].total}</td><td>{state.roundSummary[1].total}</td></tr><tr className="border-t border-white/5 text-[#b8a48c]"><th className="py-2">{t('matchScore')}</th><td>{state.matchScores[0]}</td><td>{state.matchScores[1]}</td></tr></tbody></table></div>{state.roundOver && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[#c8b49a]">{t('roundComplete')}</p>{(solo || canPickColor) && <button onClick={startNextChkobbaRound} className="rounded-lg bg-[#c78348] px-4 py-2 text-sm font-semibold text-[#24160f]">{t('nextRound')}</button>}</div>}</section>}
 
       {game === 'rami' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">

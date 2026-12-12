@@ -14,6 +14,8 @@ import { Settings } from './pages/Settings';
 import { ThemeProvider } from './lib/theme';
 import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase';
 import { LanguageProvider, useLanguage } from './lib/language';
+import { FriendsPresenceProvider } from './lib/friendsContext';
+import { Friends } from './pages/Friends';
 
 const RoomAuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -29,12 +31,13 @@ function App() {
       <GameProvider>
         <ThemeProvider><LanguageProvider>
         <BrowserRouter>
-          <Layout>
+          <FriendsPresenceProvider><Layout>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/account" element={<Account />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/shop" element={<Shop />} />
+              <Route path="/friends" element={<RoomAuthGate><Friends /></RoomAuthGate>} />
               <Route path="/room/:roomId/color" element={<RoomAuthGate><ColorSelection /></RoomAuthGate>} />
               <Route path="/room/:roomId/play" element={<RoomAuthGate><GameRoom /></RoomAuthGate>} />
               <Route path="/room/:roomId/ludo" element={<RoomAuthGate><LudoRoom /></RoomAuthGate>} />
@@ -44,7 +47,7 @@ function App() {
               <Route path="/solo/:game" element={<RoomAuthGate><GamesRoom /></RoomAuthGate>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </Layout>
+          </Layout></FriendsPresenceProvider>
         </BrowserRouter>
         </LanguageProvider></ThemeProvider>
       </GameProvider>
