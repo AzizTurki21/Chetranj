@@ -125,7 +125,7 @@ export const LudoRoom:React.FC=()=>{
   const passTurn=()=>{if(!ownsTurn||!state.dice||canMove)return;update({...state,turn:nextSeat(state.turn),dice:null});};
   const hasStarted=state.lastRoll!==null||state.tokens.some(team=>team.some(pos=>pos>=0));
   const readyToPlay=!multiplayerConfigured||solo||roomPlayers.length>=playerCount;
-  return <main className="mx-auto w-full max-w-5xl pb-24 text-[#f4ead8]">
+  return <main className="mx-auto w-full max-w-5xl pb-6 text-[#f4ead8] sm:pb-24">
       <header className="game-room-header mb-5 flex items-center justify-between border-b border-[#e5c99c]/10 pb-4"><div className="flex items-center gap-3"><button onClick={()=>navigate('/')} aria-label={t('back')} className="rounded-lg border border-[#e5c99c]/10 p-2"><ArrowLeft size={18}/></button><div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg · {t('ludoLocal')}</p><h1 className="font-serif text-3xl">{t('ludoTitle')}</h1></div></div><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo?`${t('practice')} · 1 ${t('cpu')}`:multiplayerConfigured?`${roomPlayers.length}/${playerCount} ${t('players')}`:t('localTable')}</span></header>
     <div className="ludo-layout grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(250px,.7fr)]">
       <section className="ludo-board relative mx-auto aspect-square w-full max-w-[620px] overflow-hidden border-[8px] border-[#9a6b3f] shadow-[inset_0_0_24px_#071c16,0_20px_50px_#0008]" role="grid" aria-label="Ludo board">

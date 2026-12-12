@@ -392,7 +392,7 @@ export const GamesRoom: React.FC = () => {
 
   const titleText = t(game === 'dama' ? 'damaRules' : game === 'chkobba' ? 'chkobbaRules' : 'ramiRules');
   return (
-      <main className="mx-auto w-full max-w-5xl pb-28 text-[#f4ead8]">
+      <main className="mx-auto w-full max-w-5xl pb-6 text-[#f4ead8] sm:pb-28">
       <header className="game-room-header mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label={t('backAria')}><ArrowLeft size={18} /></button>

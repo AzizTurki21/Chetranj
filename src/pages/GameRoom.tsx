@@ -171,7 +171,7 @@ export const GameRoom: React.FC = () => {
   }, [winner, color, activeRoomId, awardWin]);
 
   return (
-    <main className="chess-room mx-auto flex w-full max-w-5xl flex-col items-center px-2 pb-20 pt-5 text-[#f4ead8] sm:px-5 sm:pt-8">
+    <main className="chess-room mx-auto flex w-full max-w-5xl flex-col items-center px-2 pb-6 pt-5 text-[#f4ead8] sm:px-5 sm:pb-20 sm:pt-8">
       <header className="chess-topbar mb-5 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>

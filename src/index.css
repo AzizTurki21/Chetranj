@@ -121,7 +121,7 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .music-player-docked { position:relative !important; inset:auto !important; z-index:10 !important; width:min(440px,calc(100vw - 2rem)) !important; margin:1rem auto 1.5rem; flex:none; }
 .music-audio-only { position:absolute; z-index:-1; width:200px; height:200px; overflow:hidden; clip-path:inset(50%); pointer-events:none; }
 @media (min-width:1200px) {
-  .music-player-docked { position:fixed !important; top:180px; bottom:auto !important; left:max(12px,calc((100vw - 1300px)/2)); width:280px !important; max-height:calc(100vh - 200px); }
+  .music-player-docked { position:fixed !important; top:180px; bottom:auto !important; left:max(12px,calc((100vw - 1300px)/2)); width:250px !important; max-height:calc(100vh - 200px); }
   .music-player-docked > div:nth-last-child(1) iframe { height:150px; min-height:150px; }
 }
 .chkobba-callout-overlay { position:absolute; z-index:20; top:44%; left:50%; width:max-content; max-width:calc(100% - 24px); transform:translate(-50%,-50%); pointer-events:none; animation:cafe-callout-in .22s ease-out both; }
