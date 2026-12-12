@@ -121,8 +121,7 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .music-player-docked { position:relative !important; inset:auto !important; z-index:10 !important; width:min(440px,calc(100vw - 2rem)) !important; margin:1rem auto 1.5rem; flex:none; }
 .music-audio-only { position:absolute; z-index:-1; width:200px; height:200px; overflow:hidden; clip-path:inset(50%); pointer-events:none; }
 @media (min-width:1200px) {
-  .music-player-docked { position:fixed !important; top:180px; bottom:auto !important; left:max(12px,calc((100vw - 1300px)/2)); width:250px !important; max-height:calc(100vh - 200px); }
-  .music-player-docked > div:nth-last-child(1) iframe { height:150px; min-height:150px; }
+  .music-player-docked { position:fixed !important; top:180px !important; right:max(12px,calc((100vw - 1300px)/2)) !important; bottom:auto !important; left:auto !important; width:250px !important; max-height:calc(100vh - 200px); }
 }
 .chkobba-callout-overlay { position:absolute; z-index:20; top:44%; left:50%; width:max-content; max-width:calc(100% - 24px); transform:translate(-50%,-50%); pointer-events:none; animation:cafe-callout-in .22s ease-out both; }
 .chkobba-callout-overlay span { display:block; border:1px solid #d6aa76; border-radius:999px; padding:.7rem 1.4rem; background:rgba(48,30,20,.96); color:#ffe0a6; box-shadow:0 12px 35px #0009,0 0 0 5px #d6aa7622; font:600 clamp(1.15rem,3vw,1.8rem)/1.2 Georgia,serif; text-align:center; }
@@ -130,7 +129,9 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .rami-hand { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); align-items:end; gap:.3rem; }
 .rami-hand .playing-card { width:100%; min-width:0; height:auto; aspect-ratio:.69; padding:4px; }
 .rami-hand .card-art { inset:18px 5px; }
+.rami-table { aspect-ratio:1; }
 @media (max-width:600px) { .rami-hand { grid-template-columns:repeat(5,minmax(0,1fr)); row-gap:.55rem; } }
+@media (max-width:767px) { .rami-table { aspect-ratio:auto; } }
 .ludo-yard-tokens .ludo-token:focus-visible,.ludo-cell .ludo-token:focus-visible { outline:0 !important; outline-offset:0; filter:drop-shadow(0 0 5px #ffe6ad); }
 .ludo-flight { translate:-50% -50%; transform:none; }
 .card-supplied-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }

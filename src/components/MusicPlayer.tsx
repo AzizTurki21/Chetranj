@@ -24,6 +24,7 @@ export const MusicPlayer: React.FC = () => {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
+  const [localReaction, setLocalReaction] = useState<{item:string;from:number;at:number}|undefined>();
   const gameRoom = pathname.startsWith('/room/') || pathname.startsWith('/solo/');
   const currentPlayer = pathname.startsWith('/solo/') ? 0 : canPickColor ? 0 : 1;
   const id = useMemo(() => youtubeId(musicTrack), [musicTrack]);
@@ -34,7 +35,11 @@ export const MusicPlayer: React.FC = () => {
     const elapsed = musicStartedAt && musicPlaying ? Math.max(0, Math.floor((Date.now() - musicStartedAt) / 1000)) : 0;
     return `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=${musicPlaying ? 1 : 0}&start=${elapsed}`;
   }, [id, musicPlaying, musicStartedAt]);
-  const sendReaction = (item: string) => setSharedState({ ...(sharedState || {}), reaction: { item, from: currentPlayer, at: Date.now() } });
+  const sendReaction = (item: string) => {
+    const reaction = { item, from: currentPlayer, at: Date.now() };
+    if (pathname.startsWith('/solo/')) setLocalReaction(reaction);
+    else setSharedState({ ...(sharedState || {}), reaction });
+  };
 
   useEffect(() => { if (!gameRoom) setOpen(false); }, [gameRoom]);
   if (!gameRoom) return null;
@@ -65,7 +70,7 @@ export const MusicPlayer: React.FC = () => {
         {musicTrack && <div className="flex items-center justify-between border-b border-white/5 px-3 py-2 text-[11px] text-[#c8b49a]"><span className="inline-flex items-center gap-1.5"><Music2 size={12}/>{musicPlaying ? t('nowPlaying') : t('musicStopped')}</span><span>{musicQueue.length ? `${musicQueue.length} ${t('queued')}` : t('queueEmpty')}</span></div>}
         <div className="flex h-40 flex-col gap-1 overflow-y-auto px-3 py-2" aria-live="polite">{roomMessages.slice(-30).map(message => <p key={message.id} className="break-words text-xs leading-5 text-[#dcc9ad]"><span className="mr-1 text-[#d3a66b]">{message.playerId === playerId ? t('youWhite').split('/')[0].trim() : message.playerId.slice(0, 5)}</span>{message.text}</p>)}{!roomMessages.length && <p className="m-auto text-xs text-[#8e7962]">{t('chatEmpty')}</p>}</div>
         <form onSubmit={submit} className="flex gap-2 border-t border-white/10 p-2"><label className="sr-only" htmlFor="torcheg-chat-command">{t('chatMessage')}</label><input id="torcheg-chat-command" value={text} onChange={event => { setText(event.target.value); setError(''); }} placeholder={t('chatPlaceholder')} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60"/><button type="submit" className="rounded-lg bg-[#c78348] px-3 text-[#25170e]" aria-label={t('sendMessage')}><Send size={14}/></button></form>
-        <div className="flex items-center justify-between border-t border-white/5 px-3 py-2"><div className="flex gap-1" aria-label={t('quickReactions')}>{['😂','☕','🔥','👏'].map(emoji => <button key={emoji} onClick={() => sendRoomMessage(emoji)} className="rounded px-1.5 py-1 text-sm hover:bg-white/10" aria-label={`${t('sendMessage')} ${emoji}`}>{emoji}</button>)}</div><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={currentPlayer}/></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-3 py-2"><div className="flex gap-1" aria-label={t('quickReactions')}>{['😂','☕','🔥','👏'].map(emoji => <button key={emoji} onClick={() => sendRoomMessage(emoji)} className="rounded px-1.5 py-1 text-sm hover:bg-white/10" aria-label={`${t('sendMessage')} ${emoji}`}>{emoji}</button>)}</div><GameReactions inventory={inventory} onReact={sendReaction} reaction={pathname.startsWith('/solo/') ? localReaction : sharedState?.reaction} currentPlayer={currentPlayer}/></div>
         {error && <p role="alert" className="px-3 pb-2 text-xs text-[#e09d83]">{error}</p>}
         <p className="px-3 pb-2 text-[10px] leading-4 text-[#927d65]">{t('musicCommands')}</p>
       </>}

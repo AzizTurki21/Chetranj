@@ -79,6 +79,9 @@ Object.assign(messages['ar-tn'],{ramiCardCredit:'ورق رامي مصوّر بـ
 Object.assign(messages.en,{cpu:'CPU',you:'You',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
 Object.assign(messages.fr,{cpu:'CPU',you:'Vous',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
 Object.assign(messages['ar-tn'],{cpu:'CPU',you:'إنت',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
+Object.assign(messages.en,{noChatItems:'Nothing unlocked here yet.'});
+Object.assign(messages.fr,{noChatItems:'Aucun article débloqué pour le moment.'});
+Object.assign(messages['ar-tn'],{noChatItems:'ما عندك حتى حاجة محلولة توّا.'});
 const Context = createContext<{ language: Language; setLanguage: (language: Language) => void; t: (key: string) => string } | null>(null);
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('torcheg-language') as Language) || 'en');
