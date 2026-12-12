@@ -5,6 +5,7 @@ import { useGame } from '../lib/gameContext';
 import { useLanguage } from '../lib/language';
 import { GameReactions } from '../components/GameReactions';
 import { useAuth } from '../lib/authContext';
+import { motion, useReducedMotion } from 'framer-motion';
 
 type LudoState = { tokens:number[][]; turn:number; dice:number|null; winner:number|null; lastRoll:number|null; playerCount?:number; reaction?:{item:string;from:number;at:number} };
 const colors=['red','blue','green','yellow'] as const;
@@ -27,13 +28,36 @@ const colorStarts:Record<(typeof colors)[number],number>={red:26,blue:13,green:3
 const baseAreas:Record<(typeof colors)[number],string>={yellow:'1 / 1 / 7 / 7',blue:'1 / 10 / 7 / 16',green:'10 / 1 / 16 / 7',red:'10 / 10 / 16 / 16'};
 const names={red:{en:'Red',fr:'Rouge','ar-tn':'حمر'},blue:{en:'Blue',fr:'Bleu','ar-tn':'زرق'},green:{en:'Green',fr:'Vert','ar-tn':'خضر'},yellow:{en:'Yellow',fr:'Jaune','ar-tn':'صفر'}};
 const initial=(playerCount=2):LudoState=>({tokens:colors.map(()=>[-1,-1,-1,-1]),turn:0,dice:null,winner:null,lastRoll:null,playerCount});
+type Point={row:number;col:number};
+type TokenFlight={color:number;index:number;path:Point[]};
+const baseTokenCells:Record<(typeof colors)[number],Point[]>={
+  yellow:[{row:1.5,col:1.5},{row:1.5,col:4.5},{row:4.5,col:1.5},{row:4.5,col:4.5}],
+  blue:[{row:1.5,col:10.5},{row:1.5,col:13.5},{row:4.5,col:10.5},{row:4.5,col:13.5}],
+  green:[{row:10.5,col:1.5},{row:10.5,col:4.5},{row:13.5,col:1.5},{row:13.5,col:4.5}],
+  red:[{row:10.5,col:10.5},{row:10.5,col:13.5},{row:13.5,col:10.5},{row:13.5,col:13.5}],
+};
+function pointForToken(color:number,index:number,position:number):Point{
+  if(position<0)return baseTokenCells[colors[color]][index];
+  if(position<52){const [row,col]=track[(starts[color]+position)%52];return{row:row+.5,col:col+.5};}
+  if(position<57){const [row,col]=homes[colors[color]][position-52];return{row:row+.5,col:col+.5};}
+  return{row:7.5,col:7.5};
+}
+const LudoPawn:React.FC<{color:(typeof colors)[number];className?:string}>=({color,className=''})=><svg viewBox="0 0 100 100" aria-hidden="true" className={`ludo-pawn ludo-pawn-${color} ${className}`}>
+  <ellipse cx="50" cy="88" rx="33" ry="8" className="ludo-pawn-shadow"/>
+  <path d="M17 81 Q18 72 29 69 L38 65 Q31 59 30 50 L25 44 L32 40 Q26 33 26 24 A24 24 0 0 1 74 24 Q74 33 68 40 L75 44 L70 50 Q69 59 62 65 L71 69 Q82 72 83 81 L92 87 Q94 95 84 97 H16 Q6 95 8 87 Z" className="ludo-pawn-body"/>
+  <path d="M32 44 Q50 51 68 44 M37 66 Q50 71 63 66" className="ludo-pawn-trim"/>
+  <ellipse cx="42" cy="17" rx="7" ry="9" className="ludo-pawn-glint"/>
+</svg>;
 
 export const LudoRoom:React.FC=()=>{
   const {roomId}=useParams(); const location=useLocation(); const solo=location.pathname.startsWith('/solo/');
   const {sharedState,setSharedState,joinRoom,canPickColor,multiplayerConfigured,roomPlayers,playerId}=useGame();
   const {language,t}=useLanguage(); const navigate=useNavigate();
   const {inventory,points}=useAuth();
+  const reduceMotion=useReducedMotion();
   const [practice,setPractice]=useState<LudoState|null>(null);
+  const [tokenFlight,setTokenFlight]=useState<TokenFlight|null>(null);
+  const previousState=React.useRef<LudoState|null>(null);
   const state=(solo?practice:sharedState) as LudoState|null;
   const turn=state?.turn??0;
   const playerCount=solo?2:(state?.playerCount??2);
@@ -46,6 +70,22 @@ export const LudoRoom:React.FC=()=>{
   useEffect(()=>{if(solo){if(!practice)setPractice(initial());return;} if(roomId)void joinRoom(roomId);},[solo,roomId]);
   useEffect(()=>{if(!solo&&!sharedState&&canPickColor)setSharedState(initial(2));},[solo,sharedState,canPickColor]);
   const update=(next:LudoState)=>{if(solo)setPractice(next);else setSharedState(next);};
+  useEffect(()=>{
+    if(!state)return;
+    const previous=previousState.current;
+    if(previous&&previous.tokens!==state.tokens){
+      const movingColor=previous.turn;
+      const movedIndex=state.tokens[movingColor].findIndex((position,index)=>position!==previous.tokens[movingColor][index]&&position>=0);
+      if(movedIndex>=0){
+        const from=previous.tokens[movingColor][movedIndex],to=state.tokens[movingColor][movedIndex];
+        const path:Point[]=[pointForToken(movingColor,movedIndex,from)];
+        if(from<0)path.push(pointForToken(movingColor,movedIndex,0));
+        else for(let position=from+1;position<=to;position++)path.push(pointForToken(movingColor,movedIndex,position));
+        setTokenFlight({color:movingColor,index:movedIndex,path});
+      }
+    }
+    previousState.current=state;
+  },[state?.tokens]);
   const roll=(force=false)=>{if(!state||(!ownsTurn&&!force)||state.winner!==null||state.dice!==null)return;const dice=1+Math.floor(Math.random()*6);update({...state,dice,lastRoll:dice});};
   const playToken=(color:number,index:number,force=false)=>{
     if(!state||(!ownsTurn&&!force)||color!==state.turn||state.dice===null)return;
@@ -74,6 +114,7 @@ export const LudoRoom:React.FC=()=>{
   const currentColor=colors[turn];
   const trackIndex=new Map(track.map(([row,col],i)=>[`${row},${col}`,i]));
   const tokenPositions=(row:number,col:number)=>colors.flatMap((color,c)=>state.tokens[c].map((pos,i)=>{
+    if(tokenFlight?.color===c&&tokenFlight.index===i)return null;
     const index=trackIndex.get(`${row},${col}`);
     const onTrack=index!==undefined&&pos>=0&&pos<52&&(starts[c]+pos)%52===index;
     const lane=homes[color].findIndex(([r,k])=>r===row&&k===col);
@@ -93,10 +134,11 @@ export const LudoRoom:React.FC=()=>{
           const baseColor=(row<6&&col<6)?'yellow':(row<6&&col>8)?'blue':(row>8&&col<6)?'green':(row>8&&col>8)?'red':null;
           return <div key={`${row}-${col}`} className={`ludo-cell ${baseColor?`ludo-cell-base ludo-cell-${baseColor}`:''} ${index!==undefined?'ludo-cell-track':''} ${laneColor?`ludo-cell-lane ludo-cell-${laneColor}`:''} ${startColor?'ludo-cell-start':''}`} style={{gridRow:row+1,gridColumn:col+1}}>
             {startColor&&<span className="ludo-star">★</span>}
-            {tokens.map(({color,c,index:i})=><button key={`${c}-${i}`} disabled={!ownsTurn||turn!==c||state.dice===null||state.winner!==null} onClick={()=>playToken(c,i)} aria-label={`${names[color][language]} token ${i+1}`} className={`ludo-token ludo-token-${color}`}>{i+1}</button>)}
+            {tokens.map(({color,c,index:i})=><button key={`${c}-${i}`} disabled={!ownsTurn||turn!==c||state.dice===null||state.winner!==null} onClick={()=>playToken(c,i)} aria-label={`${names[color][language]} pawn ${i+1}`} className={`ludo-token ludo-token-${color}`}><LudoPawn color={color}/></button>)}
           </div>;
         })}
-        {colors.map((color,c)=><div key={color} className={`ludo-yard ludo-yard-${color}`} style={{gridArea:baseAreas[color]}}><div className="ludo-yard-inner"><strong>{names[color][language]}</strong><div className="ludo-yard-tokens">{state.tokens[c].map((pos,i)=>pos<0?<button key={i} onClick={()=>playToken(c,i)} disabled={!ownsTurn||turn!==c||state.dice!==6||state.winner!==null} aria-label={`${names[color][language]} token ${i+1}`} className={`ludo-token ludo-token-${color}`}>●</button>:null)}</div></div></div>)}
+        {colors.map((color,c)=><div key={color} className={`ludo-yard ludo-yard-${color}`} style={{gridArea:baseAreas[color]}}><div className="ludo-yard-inner"><strong>{names[color][language]}</strong><div className="ludo-yard-tokens">{state.tokens[c].map((pos,i)=>pos<0&&!(tokenFlight?.color===c&&tokenFlight.index===i)?<button key={i} onClick={()=>playToken(c,i)} disabled={!ownsTurn||turn!==c||state.dice!==6||state.winner!==null} aria-label={`${names[color][language]} pawn ${i+1}`} className={`ludo-token ludo-token-${color}`}><LudoPawn color={color}/></button>:null)}</div></div></div>)}
+        {tokenFlight&&<motion.div key={`${tokenFlight.color}-${tokenFlight.index}-${tokenFlight.path.length}-${state.turn}`} className={`ludo-flight ludo-token-${colors[tokenFlight.color]}`} initial={{left:`${tokenFlight.path[0].col/15*100}%`,top:`${tokenFlight.path[0].row/15*100}%`,y:0,rotate:0}} animate={{left:tokenFlight.path.map(point=>`${point.col/15*100}%`),top:tokenFlight.path.map(point=>`${point.row/15*100}%`),y:tokenFlight.path.map((_,index)=>index%2===0?-4:0),rotate:tokenFlight.path.map((_,index)=>index%2===0?-4:4)}} transition={reduceMotion?{duration:0}:{duration:Math.min(.2*Math.max(tokenFlight.path.length-1,1),1.25),ease:'linear',times:tokenFlight.path.map((_,index)=>tokenFlight.path.length<2?1:index/(tokenFlight.path.length-1))}} onAnimationComplete={()=>setTokenFlight(null)}><LudoPawn color={colors[tokenFlight.color]}/></motion.div>}
         <div className="ludo-centre" style={{gridArea:'7 / 7 / 10 / 10'}}><i className="ludo-triangle ludo-triangle-red"/><i className="ludo-triangle ludo-triangle-blue"/><i className="ludo-triangle ludo-triangle-yellow"/><i className="ludo-triangle ludo-triangle-green"/><b>✦</b>{state.tokens.map((team,c)=>team.filter(pos=>pos>=57).length>0&&<span key={c} className={`ludo-finished ludo-token-${colors[c]}`}>{team.filter(pos=>pos>=57).length}</span>)}</div>
       </section>
       <aside className="relative rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-5 sm:p-6">
