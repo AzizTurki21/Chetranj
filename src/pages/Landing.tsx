@@ -133,11 +133,11 @@ export const Landing: React.FC = () => {
             <Sparkles size={14} /> A little friendly competition
           </div>
           <h1 className="max-w-2xl font-serif text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            Good games.<br />
-            <span className="text-[#d6a467]">Better company.</span>
+            {t('welcome')}<br />
+            <span className="text-[#d6a467]">{t('welcome2')}</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-[#c5b29d] sm:text-lg">
-            Welcome to Torcheg — your Tunisian café table for chess, cards, and the friends who make every rematch personal.
+            {t('tagline')}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <button
@@ -184,7 +184,7 @@ export const Landing: React.FC = () => {
       <section id="games" className="scroll-mt-8">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
-            <div className="text-xs uppercase tracking-[.22em] text-[#b58a5d]">Choose your table</div>
+            <div className="text-xs uppercase tracking-[.22em] text-[#b58a5d]">{t('chooseTable')}</div>
             <h2 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">Games on the menu</h2>
           </div>
           <span className="hidden text-sm text-[#9f8c76] sm:block">More tables are being prepared</span>
@@ -208,7 +208,7 @@ export const Landing: React.FC = () => {
               <p className="mt-1 text-xs uppercase tracking-[.15em] text-[#d2ad80]/70">{game.localName}</p>
               <p className="mt-3 min-h-10 text-sm leading-5 text-[#c5b29d]">{game.detail}</p>
               {game.live ? (
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">Open a table <ArrowRight size={15} /></button><button onClick={() => handleSolo(game.name.toLowerCase())} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d3a66b]/25 px-2.5 py-1.5 text-xs font-semibold text-[#e7c89f] hover:bg-[#3b291d]">{t('play')} vs bot</button></div>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={() => handleCreateGame(game.name.toLowerCase())} disabled={busy} className="inline-flex items-center gap-2 text-sm font-semibold text-[#e0ae74] transition group-hover:gap-3 disabled:opacity-60">{t('openTable')} <ArrowRight size={15} /></button><button onClick={() => handleSolo(game.name.toLowerCase())} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d3a66b]/25 px-2.5 py-1.5 text-xs font-semibold text-[#e7c89f] hover:bg-[#3b291d]">{t('play')} vs bot</button></div>
               ) : (
                 <span className="mt-4 inline-flex items-center gap-2 text-sm text-[#9f8c76]"><Gamepad2 size={15} /> On the way</span>
               )}

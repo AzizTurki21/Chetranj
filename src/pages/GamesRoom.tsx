@@ -112,7 +112,7 @@ export const GamesRoom: React.FC = () => {
   };
   const turn = state?.turn ?? 0;
   const myTurn = turn === me;
-  const playerLabel = (index: number) => index === 0 ? 'You / White' : 'Friend / Black';
+  const playerLabel = (index: number) => index === 0 ? 'You / White' : `${solo ? t('computer') : t('friend')} / Black`;
   const currentHand: Card[] = state?.hands?.[me] || [];
   const locked = !state || state.winner !== null || !myTurn;
 
@@ -299,7 +299,7 @@ export const GamesRoom: React.FC = () => {
           <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label="Back to café"><ArrowLeft size={18} /></button>
           <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg table · {solo ? 'Practice' : roomId}</p><h1 className="font-serif text-3xl">{title}</h1></div>
         </div>
-        <span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo ? `${t('practice')} · ${t(difficulty)}` : !multiplayerConfigured ? 'Local play' : opponentConnected ? 'Friend connected' : 'Waiting for friend'}</span>
+        <span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo ? `${t('practice')} · ${t(difficulty)}` : !multiplayerConfigured ? 'Local play' : opponentConnected ? 'Friend connected' : t('waiting')}</span>
       </header>
       <p className="mb-5 text-sm text-[#aa9985]">{titleText}</p>
 
@@ -327,15 +327,15 @@ export const GamesRoom: React.FC = () => {
 
       {game === 'chkobba' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Table cards</span><span className="text-[#d6aa76]">Your captures: {state.captures[me].length}</span></div>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('tableCardsLabel')}</span><span className="text-[#d6aa76]">{t('captures')}: {state.captures[me].length}</span></div>
           <div className="felt-table flex min-h-36 flex-wrap items-center justify-center gap-2 rounded-xl p-4">
             {state.table.map((card: Card) => <PlayingCard key={card.id} card={card} selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
-            {!state.table.length && <span className="text-sm text-[#a2b18a]">The table is clear</span>}
+            {!state.table.length && <span className="text-sm text-[#a2b18a]">{t('clearTable')}</span>}
           </div>
-          <div className="mt-6"><div className="mb-2 text-sm">Your hand</div><div className="flex flex-wrap items-end gap-2">
+          <div className="mt-6"><div className="mb-2 text-sm">{t('yourHandLabel')}</div><div className="flex flex-wrap items-end gap-2">
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} selected={chosenCard===card.id} onClick={() => setChosenCard(card.id)} />)}
           </div></div>
-          <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">Play selected card {picked.length ? 'and capture' : 'to table'}</button>
+          <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">{t('playSelected')} {picked.length ? 'and capture' : 'to table'}</button>
           <p className="mt-3 text-xs text-[#99836a]">Cards captured: {state.captures[0].length} — {state.captures[1].length} · Coins count double in this café version.</p>
         </section>
       )}
@@ -343,19 +343,19 @@ export const GamesRoom: React.FC = () => {
       {game === 'rami' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <button disabled={locked || state.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Draw from deck ({state.deck.length})</button>
-            <button disabled={locked || state.phase !== 'draw' || !state.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">Take discard {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : ''}</button>
+            <button disabled={locked || state.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">{t('draw')} ({state.deck.length})</button>
+            <button disabled={locked || state.phase !== 'draw' || !state.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">{t('discard')} {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : ''}</button>
             <span className="text-xs text-[#b8a48c]">{state.phase === 'draw' ? 'Draw to begin your turn' : 'Select cards for a meld, then choose a discard'}</span>
           </div>
           <div className="mb-5 flex flex-wrap items-end gap-2">
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
           </div>
 <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">Choose one card to discard</div><div className="flex flex-wrap items-end gap-2">{currentHand.map((card) => <PlayingCard key={card.id} card={card} small disabled={locked || state.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} />)}</div></div>
-          <div className="mt-5 text-xs text-[#99836a]">Top discard: {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : 'empty'} · Melds: {state.melds.map((group: Card[][], i: number) => `${i === 0 ? 'You' : 'Friend'} ${group.length}`).join(' · ')}</div>
+          <div className="mt-5 text-xs text-[#99836a]">Top discard: {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : 'empty'} · Melds: {state.melds.map((group: Card[][], i: number) => `${i === 0 ? 'You' : playerLabel(i)} ${group.length}`).join(' · ')}</div>
         </section>
       )}
 
-      {state.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{state.winner === -1 ? 'Draw round' : state.winner === me ? <><Crown /> You won this round!</> : 'Your friend won this round'}</div>}
+      {state.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{state.winner === -1 ? t('drawRound') : state.winner === me ? <><Crown /> {t('youWon')}</> : solo ? t('botWon') : 'Your friend won this round'}</div>}
       {notice && <p className="mt-3 text-center text-sm text-[#ecc083]">{notice}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? 'Your turn' : 'Waiting for opponent'}</span>

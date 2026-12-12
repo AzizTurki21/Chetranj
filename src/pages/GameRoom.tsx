@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
 import { Chessboard as ChessboardComponent } from 'react-chessboard';
+import { useLanguage } from '../lib/language';
 
 const Chessboard = ChessboardComponent as any;
 
@@ -19,6 +20,7 @@ export const GameRoom: React.FC = () => {
   const location = useLocation();
   const solo = location.pathname.startsWith('/solo/');
   const difficulty = new URLSearchParams(location.search).get('difficulty') || 'medium';
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (solo) { resetGame(); return; }
@@ -200,7 +202,7 @@ export const GameRoom: React.FC = () => {
         ) : (
           <div>
             <h2 className="text-xl font-semibold">
-              {solo ? (turn === 'w' ? 'Your turn' : 'Computer thinking…') : `${turn === 'w' ? 'White' : 'Black'}'s Turn`}
+              {solo ? (turn === 'w' ? t('yourTurn') : t('botTurn')) : `${turn === 'w' ? 'White' : 'Black'}'s Turn`}
             </h2>
             {game.inCheck() && (
               <p className="text-red-400 font-bold animate-pulse">CHECK!</p>
@@ -237,7 +239,7 @@ export const GameRoom: React.FC = () => {
 
       <div className="chess-player-card mt-4 flex w-full max-w-[540px] items-center justify-between rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
         <p className="text-sm text-[#aa9985]">
-          {solo ? 'You: White · Computer: Black' : <>Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span></>}
+          {solo ? `${t('yourTurn')} · Bot: ${difficulty}` : <>Your seat <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? 'White' : color === 'b' ? 'Black' : 'Choose a side'}</span></>}
         </p>
         <span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? 'Your turn' : 'Computer turn') : turn === color ? 'Your turn' : 'Friend’s turn'}</span>
       </div>

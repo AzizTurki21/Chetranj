@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { ArrowLeft, LogIn, LogOut, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/authContext';
+import { useLanguage } from '../lib/language';
 
 export const Account: React.FC = () => {
+  const { t } = useLanguage();
   const { user, loading, points, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, error, clearError } = useAuth();
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'create' | 'signin'>('create');
@@ -29,29 +31,29 @@ export const Account: React.FC = () => {
 
   return (
     <main className="mx-auto w-full max-w-2xl pb-24 text-[#f4ead8]">
-      <Link to="/" className="inline-flex items-center gap-2 py-5 text-sm text-[#c8b49a] hover:text-[#e3b577]"><ArrowLeft size={16} /> Back to café</Link>
+      <Link to="/" className="inline-flex items-center gap-2 py-5 text-sm text-[#c8b49a] hover:text-[#e3b577]"><ArrowLeft size={16} /> {t('back')}</Link>
       <section className="rounded-3xl border border-[#d6aa76]/20 bg-[#211811] p-6 sm:p-9">
         <p className="text-xs uppercase tracking-[.22em] text-[#c3915e]">Torcheg account</p>
-        <h1 className="mt-2 font-serif text-4xl">Keep your café points</h1>
-        <p className="mt-3 text-sm leading-6 text-[#b8a48c]">Create an account with email or sign in with Google to play. Your wallet and shop items follow your account.</p>
+        <h1 className="mt-2 font-serif text-4xl">{t('pointsTitle')}</h1>
+        <p className="mt-3 text-sm leading-6 text-[#b8a48c]">{t('accountIntro')}</p>
         {loading ? <p className="mt-7 text-sm text-[#a28d72]">Checking your session…</p> : user && !user.is_anonymous ? (
           <div className="mt-7 rounded-2xl border border-white/10 bg-black/15 p-5">
-            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4b3021] text-[#e1b06b]"><UserRound size={19} /></span><div><div className="font-medium">{user.user_metadata?.full_name || user.email || 'Torcheg player'}</div><div className="text-xs text-[#a28d72]">Signed in · wallet saved to your account</div></div></div>
+            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4b3021] text-[#e1b06b]"><UserRound size={19} /></span><div><div className="font-medium">{user.user_metadata?.full_name || user.email || 'Torcheg player'}</div><div className="text-xs text-[#a28d72]">{t('savedWallet')}</div></div></div>
             <div className="mt-5 flex flex-wrap items-center gap-3"><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm text-[#e2b474]">{points} café points</span>
-              <button disabled={busy} onClick={() => void run(signOut)} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-[#c8b49a] disabled:opacity-50"><LogOut size={15} /> Sign out</button>
+              <button disabled={busy} onClick={() => void run(signOut)} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-[#c8b49a] disabled:opacity-50"><LogOut size={15} /> {t('signOut')}</button>
             </div>
           </div>
         ) : (
           <div className="mt-7">
             <div className="grid gap-3">
               {user?.is_anonymous && <p className="sm:col-span-2 rounded-xl border border-[#d6aa76]/20 bg-black/15 p-3 text-sm text-[#d9c399]">Guest sessions can no longer join games. Sign in with an existing account or create an email account.</p>}
-              <button disabled={busy} onClick={() => void run(continueWithGoogle)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c78348] px-4 py-4 font-semibold text-[#24160f] disabled:opacity-50"><LogIn size={17} /> Continue with Google</button>
+              <button disabled={busy} onClick={() => void run(continueWithGoogle)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c78348] px-4 py-4 font-semibold text-[#24160f] disabled:opacity-50"><LogIn size={17} /> {t('google')}</button>
             </div>
-            <div className="mt-6 flex items-center justify-between"><span className="font-serif text-xl">{mode === 'create' ? 'Email account' : 'Sign in with email'}</span><button onClick={() => { setMode(mode === 'create' ? 'signin' : 'create'); setNotice(''); clearError(); }} className="text-xs text-[#e0ae74]">{mode === 'create' ? 'Already have an account?' : 'Create one'}</button></div>
+            <div className="mt-6 flex items-center justify-between"><span className="font-serif text-xl">{mode === 'create' ? t('emailAccount') : t('emailLogin')}</span><button onClick={() => { setMode(mode === 'create' ? 'signin' : 'create'); setNotice(''); clearError(); }} className="text-xs text-[#e0ae74]">{mode === 'create' ? 'Already have an account?' : 'Create one'}</button></div>
             <form onSubmit={submitEmail} className="mt-3 grid gap-2">
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm outline-none focus:border-[#d3a66b]/60" />
-              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm outline-none focus:border-[#d3a66b]/60" />
-              <button disabled={busy} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 font-semibold text-[#ead8bf] disabled:opacity-50">{mode === 'create' ? 'Create account' : 'Sign in'}</button>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('email')} className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm outline-none focus:border-[#d3a66b]/60" />
+              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm outline-none focus:border-[#d3a66b]/60" />
+              <button disabled={busy} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 font-semibold text-[#ead8bf] disabled:opacity-50">{mode === 'create' ? t('createAccount') : t('signIn')}</button>
             </form>
           </div>
         )}
