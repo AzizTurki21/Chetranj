@@ -123,4 +123,24 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .ludo-square:nth-of-type(4n) { background:#f4ead8; }.ludo-square > span { position:absolute; inset:0; display:grid; place-items:center; color:#a16c34; font-size:clamp(8px,2vw,16px); }.ludo-square .ludo-start { border-radius:50%; background:#a43531; }.ludo-square:has(.ludo-token-blue) .ludo-start { background:#315f91; }.ludo-square:has(.ludo-token-green) .ludo-start { background:#367744; }.ludo-square:has(.ludo-token-yellow) .ludo-start { background:#b68a2b; }
 .ludo-track-token { z-index:2; display:grid; width:54%; min-width:9px; aspect-ratio:1; place-items:center; border:1px solid #fff4; border-radius:50%; color:#fff; font-size:8px; box-shadow:0 1px 3px #0008; }
 .ludo-dot-red { background:#d24c40; }.ludo-dot-blue { background:#3988cf; }.ludo-dot-green { background:#55a65c; }.ludo-dot-yellow { background:#efc64b; }
+.ludo-board { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:repeat(15,minmax(0,1fr)); border-radius:4px; background:#e9dfc9; box-shadow:inset 0 0 0 2px #4e3220,0 12px 30px #0007; }
+.ludo-cell { position:relative; display:grid; place-items:center; min-width:0; min-height:0; border:1px solid rgba(38,32,25,.25); background:#eee8da; }
+.ludo-cell-base.ludo-cell-yellow,.ludo-yard-yellow { background:#e7bd45; }.ludo-cell-base.ludo-cell-blue,.ludo-yard-blue { background:#2378ce; }.ludo-cell-base.ludo-cell-green,.ludo-yard-green { background:#16a151; }.ludo-cell-base.ludo-cell-red,.ludo-yard-red { background:#df2934; }
+.ludo-cell-track { background:#fffdf6; }.ludo-cell-lane.ludo-cell-red { background:#e65a5b; }.ludo-cell-lane.ludo-cell-blue { background:#5aa4ef; }.ludo-cell-lane.ludo-cell-green { background:#53c67c; }.ludo-cell-lane.ludo-cell-yellow { background:#f0d66b; }
+.ludo-cell-start { box-shadow:inset 0 0 0 3px rgba(80,48,25,.28); }.ludo-star { color:#b38a45; font-size:clamp(7px,1.3vw,16px); }
+.ludo-yard { z-index:3; display:grid; place-items:center; border:2px solid #fff9e6; box-shadow:inset 0 0 0 2px #543a27,0 2px 6px #0005; }
+.ludo-yard-inner { display:flex; width:72%; height:72%; flex-direction:column; align-items:center; justify-content:space-around; border:2px solid rgba(44,34,25,.26); border-radius:4px; background:#fff6d7; color:#36291c; text-align:center; font:700 clamp(7px,1.15vw,13px)/1.1 'DM Sans',sans-serif; }
+.ludo-yard-tokens { display:grid; width:68%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(2px,.7vw,8px); place-items:center; }
+.ludo-yard-tokens .ludo-token { width:82%; min-width:12px; aspect-ratio:1; font-size:clamp(7px,1.1vw,13px); }
+.ludo-cell .ludo-token { z-index:2; width:90%; min-width:7px; aspect-ratio:1; padding:0; font-size:clamp(6px,1vw,12px); }
+.ludo-cell.ludo-cell-track:has(.ludo-token) { z-index:4; }
+.ludo-centre { position:relative; z-index:4; overflow:hidden; display:grid; place-items:center; border:1px solid #583b29; background:#f7ecd5; }
+.ludo-triangle { position:absolute; inset:0; }
+.ludo-triangle-red { background:#df2934; clip-path:polygon(100% 0,100% 100%,50% 50%); }
+.ludo-triangle-blue { background:#2378ce; clip-path:polygon(0 0,100% 0,50% 50%); }
+.ludo-triangle-yellow { background:#e7bd45; clip-path:polygon(0 100%,100% 100%,50% 50%); }
+.ludo-triangle-green { background:#16a151; clip-path:polygon(0 0,0 100%,50% 50%); }
+.ludo-centre > b { z-index:2; display:grid; width:20%; aspect-ratio:1; place-items:center; border:1px solid #fff8; border-radius:50%; background:#4d3726; color:#ffe8a8; font-size:clamp(8px,1.4vw,16px); box-shadow:0 1px 5px #0007; }
+.ludo-finished { position:absolute; z-index:5; width:17%; aspect-ratio:1; display:grid; place-items:center; border:1px solid white; border-radius:50%; color:white; font-size:clamp(6px,1vw,11px); }
+.ludo-centre .ludo-finished:nth-last-child(2) { left:12%; top:12%; }.ludo-centre .ludo-finished:nth-last-child(3) { right:12%; top:12%; }.ludo-centre .ludo-finished:nth-last-child(4) { left:12%; bottom:12%; }.ludo-centre .ludo-finished:nth-last-child(5) { right:12%; bottom:12%; }
 @media(max-width:480px){.ludo-home{width:32%;height:32%;padding:8%;gap:3px}.ludo-board{border-width:5px}.ludo-track-token{font-size:6px;min-width:9px}}

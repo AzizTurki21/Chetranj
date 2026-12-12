@@ -46,6 +46,9 @@ Object.assign(messages['ar-tn'],{settings:'الإعدادات',browseHero:'اخ�
 Object.assign(messages.en,{manyTables:'Chess · cards · Ludo · and more',friendsAtTable:'Bring your friends to the table'});
 Object.assign(messages.fr,{manyTables:'Échecs · cartes · Ludo · et plus',friendsAtTable:'Retrouvez vos amis autour de la table'});
 Object.assign(messages['ar-tn'],{manyTables:'شطرنج · كوتشينة · لودو · وزيد',friendsAtTable:'لمّ صحابك على الميدة'});
+Object.assign(messages.en,{cardArtCredit:'Tunisian deck art by Abjiklam · Wikimedia Commons'});
+Object.assign(messages.fr,{cardArtCredit:'Illustrations du jeu tunisien : Abjiklam · Wikimedia Commons'});
+Object.assign(messages['ar-tn'],{cardArtCredit:'رسومات الورق التونسي: Abjiklam · Wikimedia Commons'});
 const Context = createContext<{ language: Language; setLanguage: (language: Language) => void; t: (key: string) => string } | null>(null);
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('torcheg-language') as Language) || 'en');

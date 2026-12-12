@@ -8,7 +8,23 @@ import { useAuth } from '../lib/authContext';
 
 type LudoState = { tokens:number[][]; turn:number; dice:number|null; winner:number|null; lastRoll:number|null; reaction?:{item:string;from:number;at:number} };
 const colors=['red','blue','green','yellow'] as const;
-const starts=[0,13,26,39];
+// Clockwise track, with the familiar four 6×6 yards and a 3×3 centre.
+const trackSegments=[
+  [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8]],
+  [[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14]],
+  [[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6]],
+  [[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]],
+];
+const track=trackSegments.flatMap(segment=>segment.slice(0,-1));
+const starts=[26,13,39,0];
+const homes:Record<(typeof colors)[number],number[][]>={
+  red:[[7,14],[7,13],[7,12],[7,11],[7,10]],
+  blue:[[0,7],[1,7],[2,7],[3,7],[4,7]],
+  green:[[7,0],[7,1],[7,2],[7,3],[7,4]],
+  yellow:[[14,7],[13,7],[12,7],[11,7],[10,7]],
+};
+const colorStarts:Record<(typeof colors)[number],number>={red:26,blue:13,green:39,yellow:0};
+const baseAreas:Record<(typeof colors)[number],string>={yellow:'1 / 1 / 7 / 7',blue:'1 / 10 / 7 / 16',green:'10 / 1 / 16 / 7',red:'10 / 10 / 16 / 16'};
 const names={red:{en:'Red',fr:'Rouge','ar-tn':'حمر'},blue:{en:'Blue',fr:'Bleu','ar-tn':'زرق'},green:{en:'Green',fr:'Vert','ar-tn':'خضر'},yellow:{en:'Yellow',fr:'Jaune','ar-tn':'صفر'}};
 const initial=():LudoState=>({tokens:colors.map(()=>[-1,-1,-1,-1]),turn:0,dice:null,winner:null,lastRoll:null});
 
@@ -22,7 +38,7 @@ export const LudoRoom:React.FC=()=>{
   const me=canPickColor?0:1;
   const turn=state?.turn??0;
   const ownsTurn=solo?turn===0:turn%2===me;
-  const locs=useMemo(()=>Array.from({length:52},(_,i)=>({x:50+39*Math.cos((i/52)*Math.PI*2-Math.PI/2),y:50+39*Math.sin((i/52)*Math.PI*2-Math.PI/2)})),[]);
+  const cells=useMemo(()=>Array.from({length:225},(_,i)=>({row:Math.floor(i/15),col:i%15})),[]);
   useEffect(()=>{if(solo){if(!practice)setPractice(initial());return;} if(roomId)void joinRoom(roomId);},[solo,roomId]);
   useEffect(()=>{if(!solo&&!sharedState&&canPickColor)setSharedState(initial());},[solo,sharedState,canPickColor]);
   const update=(next:LudoState)=>{if(solo)setPractice(next);else setSharedState(next);};
@@ -34,7 +50,7 @@ export const LudoRoom:React.FC=()=>{
     const nextPosition=position<0?0:position+steps;
     if(nextPosition>57)return;
     const tokens=state.tokens.map(team=>[...team]);tokens[color][index]=nextPosition;
-    if(nextPosition<51){const square=(starts[color]+nextPosition)%52;for(let enemy=0;enemy<4;enemy++){if(enemy===color)continue;for(let i=0;i<4;i++){const enemyPos=tokens[enemy][i];if(enemyPos>=0&&enemyPos<51&&(starts[enemy]+enemyPos)%52===square&&square%13!==0)tokens[enemy][i]=-1;}}}
+    if(nextPosition<52){const square=(starts[color]+nextPosition)%52;for(let enemy=0;enemy<4;enemy++){if(enemy===color)continue;for(let i=0;i<4;i++){const enemyPos=tokens[enemy][i];if(enemyPos>=0&&enemyPos<52&&(starts[enemy]+enemyPos)%52===square&&square%13!==0)tokens[enemy][i]=-1;}}}
     const winner=tokens[color].every(pos=>pos>=57)?color:null;
     const turn=(steps===6||nextPosition===57)?state.turn:(state.turn+1)%4;
     update({tokens,turn,dice:null,winner,lastRoll:steps});
@@ -52,17 +68,30 @@ export const LudoRoom:React.FC=()=>{
   },[solo,state,turn]);
   if(!state)return <main className="mx-auto max-w-3xl p-10 text-center text-[#eddec8]">{t('waiting')}</main>;
   const currentColor=colors[turn];
-  const tokenAt=(color:number,position:number)=>position>=0&&position<51?(starts[color]+position)%52:-1;
+  const trackIndex=new Map(track.map(([row,col],i)=>[`${row},${col}`,i]));
+  const tokenPositions=(row:number,col:number)=>colors.flatMap((color,c)=>state.tokens[c].map((pos,i)=>{
+    const index=trackIndex.get(`${row},${col}`);
+    const onTrack=index!==undefined&&pos>=0&&pos<52&&(starts[c]+pos)%52===index;
+    const lane=homes[color].findIndex(([r,k])=>r===row&&k===col);
+    return onTrack||lane>=0&&pos===52+lane?{color,c,index:i}:null;
+  }).filter((token):token is {color:(typeof colors)[number];c:number;index:number}=>token!==null));
   const canMove=Boolean(state.dice!==null&&state.tokens[turn].some(pos=>pos<0?state.dice===6:pos+state.dice!<=57));
   const passTurn=()=>{if(!ownsTurn||!state.dice||canMove)return;update({...state,turn:(state.turn+1)%4,dice:null});};
   return <main className="mx-auto w-full max-w-5xl pb-24 text-[#f4ead8]">
       <header className="game-room-header mb-5 flex items-center justify-between border-b border-[#e5c99c]/10 pb-4"><div className="flex items-center gap-3"><button onClick={()=>navigate('/')} aria-label={t('back')} className="rounded-lg border border-[#e5c99c]/10 p-2"><ArrowLeft size={18}/></button><div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg · {t('ludoLocal')}</p><h1 className="font-serif text-3xl">{t('ludoTitle')}</h1></div></div><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo?`${t('practice')} · 3 ${t('computer')}`:opponentConnected?'Friend connected':multiplayerConfigured?t('waiting'):'Local table'}</span></header>
     <div className="ludo-layout grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(250px,.7fr)]">
-      <section className="ludo-board relative mx-auto aspect-square w-full max-w-[620px] overflow-hidden rounded-full border-[10px] border-[#9a6b3f] bg-[#12553d] shadow-[inset_0_0_45px_#071c16,0_20px_50px_#0008]">
-        <div className="absolute inset-[16%] rounded-full border border-[#d1aa69]/45 bg-[#1a6046]" />
-        <div className="absolute left-1/2 top-1/2 z-10 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#c39a5a] bg-[#152d27] text-3xl text-[#f4d18c]">✦</div>
-        {colors.map((color,c)=> <div key={color} className={`ludo-home ludo-home-${color}`}><strong>{names[color][language]}</strong><div className="grid grid-cols-2 gap-2">{state.tokens[c].map((pos,i)=>pos<0||pos>=51?<button key={i} onClick={()=>playToken(c,i)} disabled={!ownsTurn||turn!==c||state.dice===null||(pos<0&&state.dice!==6)||state.winner!==null} aria-label={`${names[color][language]} token ${i+1}`} title={pos>=51&&pos<57?`Home lane ${pos-50}`:undefined} className={`ludo-token ludo-token-${color} ${pos>=57?'ludo-token-home':''} ${pos>=51&&pos<57?'ludo-lane-token':''}`}>{pos>=57?'★':pos>=51?pos-50:'●'}</button>:null)}</div></div>)}
-        {locs.map((point,square)=><div key={square} className="ludo-square" style={{left:`${point.x}%`,top:`${point.y}%`}}><span className={starts.includes(square)?`ludo-start ludo-token-${colors[starts.indexOf(square)]}`:''}>{starts.includes(square)?'✦':''}</span>{colors.map((color,c)=>state.tokens[c].map((pos,i)=>tokenAt(c,pos)===square?<button key={`${c}-${i}`} disabled={!ownsTurn||turn!==c||state.dice===null} onClick={()=>playToken(c,i)} aria-label={`${names[color][language]} token`} className={`ludo-track-token ludo-token-${color}`}>{i+1}</button>:null))}</div>)}
+      <section className="ludo-board relative mx-auto aspect-square w-full max-w-[620px] overflow-hidden border-[8px] border-[#9a6b3f] shadow-[inset_0_0_24px_#071c16,0_20px_50px_#0008]" role="grid" aria-label="Ludo board">
+        {cells.map(({row,col})=>{
+          const index=trackIndex.get(`${row},${col}`); const laneColor=colors.find(color=>homes[color].some(([r,c])=>r===row&&c===col));
+          const tokens=tokenPositions(row,col); const startColor=colors.find(color=>colorStarts[color]===index);
+          const baseColor=(row<6&&col<6)?'yellow':(row<6&&col>8)?'blue':(row>8&&col<6)?'green':(row>8&&col>8)?'red':null;
+          return <div key={`${row}-${col}`} className={`ludo-cell ${baseColor?`ludo-cell-base ludo-cell-${baseColor}`:''} ${index!==undefined?'ludo-cell-track':''} ${laneColor?`ludo-cell-lane ludo-cell-${laneColor}`:''} ${startColor?'ludo-cell-start':''}`} style={{gridRow:row+1,gridColumn:col+1}}>
+            {startColor&&<span className="ludo-star">★</span>}
+            {tokens.map(({color,c,index:i})=><button key={`${c}-${i}`} disabled={!ownsTurn||turn!==c||state.dice===null||state.winner!==null} onClick={()=>playToken(c,i)} aria-label={`${names[color][language]} token ${i+1}`} className={`ludo-token ludo-token-${color}`}>{i+1}</button>)}
+          </div>;
+        })}
+        {colors.map((color,c)=><div key={color} className={`ludo-yard ludo-yard-${color}`} style={{gridArea:baseAreas[color]}}><div className="ludo-yard-inner"><strong>{names[color][language]}</strong><div className="ludo-yard-tokens">{state.tokens[c].map((pos,i)=>pos<0?<button key={i} onClick={()=>playToken(c,i)} disabled={!ownsTurn||turn!==c||state.dice!==6||state.winner!==null} aria-label={`${names[color][language]} token ${i+1}`} className={`ludo-token ludo-token-${color}`}>●</button>:null)}</div></div></div>)}
+        <div className="ludo-centre" style={{gridArea:'7 / 7 / 10 / 10'}}><i className="ludo-triangle ludo-triangle-red"/><i className="ludo-triangle ludo-triangle-blue"/><i className="ludo-triangle ludo-triangle-yellow"/><i className="ludo-triangle ludo-triangle-green"/><b>✦</b>{state.tokens.map((team,c)=>team.filter(pos=>pos>=57).length>0&&<span key={c} className={`ludo-finished ludo-token-${colors[c]}`}>{team.filter(pos=>pos>=57).length}</span>)}</div>
       </section>
       <aside className="relative rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-5 sm:p-6">
         <p className="text-xs uppercase tracking-[.18em] text-[#c3915e]">{solo?'Practice · no points':'Torcheg table'}</p>

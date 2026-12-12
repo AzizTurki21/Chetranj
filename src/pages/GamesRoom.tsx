@@ -327,6 +327,7 @@ export const GamesRoom: React.FC = () => {
           </div></div>
           <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">{t('playSelected')} {picked.length ? t('playCapture') : t('playToTable')}</button>
           <p className="mt-3 text-xs text-[#99836a]">{t('capturedTotal')}: {state.captures[0].length} — {state.captures[1].length} · {t('coinsDouble')}</p>
+          <a className="mt-3 inline-block text-[10px] text-[#90795f] underline decoration-[#90795f]/40 underline-offset-2" href="https://commons.wikimedia.org/wiki/Category:Chkobba" target="_blank" rel="noreferrer">{t('cardArtCredit')} · CC BY-SA 4.0 / CC0</a>
         </section>
       )}
 
@@ -342,6 +343,7 @@ export const GamesRoom: React.FC = () => {
           </div>
 <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">{t('chooseDiscard')}</div><div className="flex flex-wrap items-end gap-2">{currentHand.map((card) => <PlayingCard key={card.id} card={card} small disabled={locked || state.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} />)}</div></div>
           <div className="mt-5 text-xs text-[#99836a]">{t('topDiscard')}: {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : 'empty'} · {t('melds')}: {state.melds.map((group: Card[][], i: number) => `${i === 0 ? t('youWhite') : playerLabel(i)} ${group.length}`).join(' · ')}</div>
+          <a className="mt-3 inline-block text-[10px] text-[#90795f] underline decoration-[#90795f]/40 underline-offset-2" href="https://commons.wikimedia.org/wiki/Category:Chkobba" target="_blank" rel="noreferrer">{t('cardArtCredit')} · CC BY-SA 4.0 / CC0</a>
         </section>
       )}
 
