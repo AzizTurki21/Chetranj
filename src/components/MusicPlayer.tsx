@@ -27,8 +27,13 @@ export const MusicPlayer: React.FC = () => {
   const gameRoom = pathname.startsWith('/room/') || pathname.startsWith('/solo/');
   const currentPlayer = pathname.startsWith('/solo/') ? 0 : canPickColor ? 0 : 1;
   const id = useMemo(() => youtubeId(musicTrack), [musicTrack]);
-  const elapsed = musicStartedAt && musicPlaying ? Math.max(0, Math.floor((Date.now() - musicStartedAt) / 1000)) : 0;
-  const embed = id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=${musicPlaying ? 1 : 0}&start=${elapsed}` : null;
+  // Keep the iframe URL stable across chat/layout renders. Recomputing `start`
+  // every second causes YouTube to reload and audibly restart when chat changes.
+  const embed = useMemo(() => {
+    if (!id) return null;
+    const elapsed = musicStartedAt && musicPlaying ? Math.max(0, Math.floor((Date.now() - musicStartedAt) / 1000)) : 0;
+    return `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=${musicPlaying ? 1 : 0}&start=${elapsed}`;
+  }, [id, musicPlaying, musicStartedAt]);
   const sendReaction = (item: string) => setSharedState({ ...(sharedState || {}), reaction: { item, from: currentPlayer, at: Date.now() } });
 
   useEffect(() => { if (!gameRoom) setOpen(false); }, [gameRoom]);
@@ -51,7 +56,7 @@ export const MusicPlayer: React.FC = () => {
   };
 
   return (
-    <aside className="fixed bottom-4 left-4 z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.97] text-[#f4ead8] shadow-2xl backdrop-blur">
+    <aside className={`music-player ${pathname.includes('/chkobba') || pathname === '/solo/chkobba' ? 'music-player-flow' : ''} fixed bottom-4 left-4 z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.97] text-[#f4ead8] shadow-2xl backdrop-blur`}>
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
         <button onClick={() => setOpen(!open)} className="flex items-center gap-2 text-sm" aria-expanded={open}><MessagesSquare size={16} className="text-[#d6aa76]"/><span className="font-medium">{t('roomRadio')}</span><span className="text-[10px] text-[#927d65]">{t('roomChat')}</span></button>
         <div className="flex items-center gap-1"><button disabled={!musicTrack} onClick={skipMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10 disabled:opacity-30" aria-label={t('skipTrack')}><SkipForward size={15}/></button>{musicPlaying ? <button onClick={stopMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10" aria-label={t('stopMusic')}><Square size={13}/></button> : <button onClick={resumeMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10" aria-label={t('resumeMusic')}><Play size={15}/></button>}</div>

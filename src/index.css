@@ -107,6 +107,20 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .playing-card-small { width: 48px; height: 70px; padding: 4px; }.playing-card-small .card-art { inset: 16px 6px; font-size: 14px; }.playing-card-small .card-face-art b { font-size: 22px; }.playing-card-small .card-corner { font-size: 10px; }
 .playing-card-chkobba { width: 74px; height: 110px; padding: 6px; border: 2px solid #171717; border-radius: 0; background: #fff; box-shadow: 0 5px 10px rgba(0,0,0,.26), inset 0 0 0 1px #fff; }
 .playing-card-chkobba .card-corner { font-family: Georgia,serif; font-size: 13px; }.playing-card-chkobba .card-corner span { font-size: 14px; }
+.chkobba-real-table { min-height: 19rem; border-radius: 48% / 42%; }
+.chkobba-table-cards { display:grid; grid-template-columns:repeat(2,74px); grid-auto-rows:110px; align-content:center; justify-content:center; gap:5px; }
+.chkobba-deck-stack { position:absolute; right:clamp(1rem,7%,3.5rem); top:50%; display:grid; width:54px; height:78px; place-items:center; border:3px double #d6bd8b; border-radius:3px; background:repeating-linear-gradient(45deg,#d9bc79 0 3px,#f3e7c7 3px 6px); color:#5f4526; transform:translateY(-50%) rotate(5deg); box-shadow:3px 4px 8px #08130d66; }
+.chkobba-deck-stack span { font-size:19px; }.chkobba-deck-stack small { position:absolute; right:-8px; bottom:-9px; display:grid; width:23px; height:23px; place-items:center; border-radius:50%; background:#f4ead8; color:#2b1d13; font-size:10px; font-weight:700; }
+.chkobba-hand .playing-card { margin-left:-15px; transform-origin:50% 100%; }
+.chkobba-hand .playing-card:first-child { margin-left:0; transform:rotate(-7deg) translateY(5px); }
+.chkobba-hand .playing-card:nth-child(2) { z-index:1; transform:rotate(0) translateY(-2px); }
+.chkobba-hand .playing-card:nth-child(3) { transform:rotate(7deg) translateY(5px); }
+.chkobba-hand .playing-card:hover,.chkobba-hand .playing-card-selected { z-index:2; transform:translateY(-12px) rotate(0); }
+.dama-piece { box-shadow:inset 0 3px 3px rgba(255,255,255,.4),inset 0 -5px 7px rgba(0,0,0,.25),0 5px 8px rgba(0,0,0,.35); }
+.dama-surface button { touch-action:manipulation; }
+.music-player-flow { position:relative !important; inset:auto !important; z-index:10 !important; width:min(440px,calc(100vw - 2rem)) !important; margin:1rem auto 1.5rem; flex:none; }
+.ludo-yard-tokens .ludo-token:focus-visible,.ludo-cell .ludo-token:focus-visible { outline:0 !important; outline-offset:0; filter:drop-shadow(0 0 5px #ffe6ad); }
+.ludo-flight { translate:-50% -50%; transform:none; }
 .card-supplied-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .card-pips-1 { display:grid; place-items:center; font-size:34px; }
 .card-pips-2 { display:grid; grid-template-rows:1fr 1fr; place-items:center; font-size:28px; }.card-pips-2 b:last-child { transform:rotate(180deg); }

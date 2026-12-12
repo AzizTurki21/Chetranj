@@ -181,9 +181,17 @@ export const GamesRoom: React.FC = () => {
     const forward = me === 0 ? -1 : 1;
     if (Math.abs(dc) !== 1 && Math.abs(dc) !== 2) return;
     if (!king && Math.sign(dr) !== Math.sign(forward)) return;
-    if (Math.abs(dr) !== Math.abs(dc) || Math.abs(dr) > 2 || (Math.abs(dr) === 2 && board[(fromRow + toRow) / 2][(fromCol + toCol) / 2] === 0)) return;
+    if (Math.abs(dr) !== Math.abs(dc) || Math.abs(dr) > 2) return;
     if (board[toRow][toCol] !== 0) return;
-    if (Math.abs(dr) === 2 && Math.sign(board[(fromRow + toRow) / 2][(fromCol + toCol) / 2]) === Math.sign(piece)) return;
+    const jumpedPiece = Math.abs(dr) === 2 ? board[(fromRow + toRow) / 2][(fromCol + toCol) / 2] : 0;
+    if (Math.abs(dr) === 2 && (!jumpedPiece || Math.sign(jumpedPiece) === Math.sign(piece))) return;
+    const playerSign = Math.sign(piece);
+    const playerCanCapture = board.some((line: number[], r: number) => line.some((candidate: number, c: number) => {
+      if (!candidate || Math.sign(candidate) !== playerSign) return false;
+      const dirs = Math.abs(candidate) === 2 ? [-1, 1] : [playerSign === 1 ? -1 : 1];
+      return dirs.some((rr) => [-1, 1].some((cc) => board[r + rr]?.[c + cc] && Math.sign(board[r + rr][c + cc]) !== playerSign && board[r + rr * 2]?.[c + cc * 2] === 0));
+    }));
+    if (playerCanCapture && Math.abs(dr) !== 2) { setNotice(t('damaMustCapture')); return; }
     board[fromRow][fromCol] = 0;
     board[toRow][toCol] = !king && (toRow === 0 || toRow === 7) ? piece * 2 : piece;
     if (Math.abs(dr) === 2) board[(fromRow + toRow) / 2][(fromCol + toCol) / 2] = 0;
@@ -307,14 +315,16 @@ export const GamesRoom: React.FC = () => {
           }
         }));
         if (!moves.length) { update({ ...state, winner: 0 }); return; }
-        const scoredMoves = moves.map((move) => {
+        const forced = moves.filter(([r, , nr]) => Math.abs(nr - r) === 2);
+        const legalMoves = forced.length ? forced : moves;
+        const scoredMoves = legalMoves.map((move) => {
           const [r,c,nr,nc] = move; const capture = Math.abs(nr-r)===2;
           const crown = Math.abs(state.board[r][c])===1 && nr===7;
           const progress = nr-r;
           const threatPenalty = state.board.some((line:number[],er:number)=>line.some((p:number,ec:number)=>p>0 && Math.abs(er-nr)===1 && Math.abs(ec-nc)===1));
           return {move,score:(capture?8:0)+(crown?5:0)+(difficulty==='hard'?progress*.4-(threatPenalty?2:0):0)+Math.random()*(difficulty==='easy'?8: difficulty==='medium'?2:.15)};
         }).sort((a,b)=>b.score-a.score);
-        const selected = difficulty==='easy' ? moves[Math.floor(Math.random()*moves.length)] : scoredMoves[0].move;
+        const selected = difficulty==='easy' ? legalMoves[Math.floor(Math.random()*legalMoves.length)] : scoredMoves[0].move;
         const [fr,fc,tr,tc] = selected; const board = state.board.map((row: number[]) => [...row]); const captured = Math.abs(tr-fr) === 2;
         const piece = board[fr][fc]; board[fr][fc]=0; board[tr][tc] = piece === -1 && tr===7 ? -2 : piece;
         if(captured) board[(fr+tr)/2][(fc+tc)/2]=0;
@@ -395,7 +405,7 @@ export const GamesRoom: React.FC = () => {
                   setChosenCard(null);
                 } else if (piece && Math.sign(piece) === (me === 0 ? 1 : -1)) setChosenCard(`${r},${c}`);
               }} className={`grid place-items-center ${dark ? 'bg-[#72503b]' : 'bg-[#d5b68f]'} ${selectedSquare ? 'ring-4 ring-inset ring-[#e8bf7c]' : ''}`} aria-label={`Square ${r + 1}, ${c + 1}`}>
-                {piece !== 0 && <span className={`grid h-[72%] w-[72%] place-items-center rounded-full border-[3px] text-xl shadow-lg sm:text-3xl ${piece > 0 ? 'border-[#f2dfbd] bg-[#f7eddc] text-[#4c3525]' : 'border-[#5a4030] bg-[#261b15] text-[#e8d2b3]'}`}>{Math.abs(piece) === 2 ? '♛' : ''}</span>}
+                {piece !== 0 && <span className={`dama-piece grid h-[72%] w-[72%] place-items-center rounded-full border-[3px] text-xl shadow-lg sm:text-3xl ${piece > 0 ? 'border-[#f2dfbd] bg-[#f7eddc] text-[#4c3525]' : 'border-[#5a4030] bg-[#261b15] text-[#e8d2b3]'}`}>{Math.abs(piece) === 2 && <Crown size={18} strokeWidth={2.8} aria-label="King" />}</span>}
               </button>;
             }))}
           </div>
@@ -403,15 +413,18 @@ export const GamesRoom: React.FC = () => {
         </section>
       )}
 
-      {game === 'chkobba' && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-2 text-sm"><span>{t('roundLabel')} {state.round || 1} · {t('matchTo')} {state.targetScore || targetScore}</span><span className="font-semibold text-[#e2b77f]">{state.matchScores?.[0] || 0} — {state.matchScores?.[1] || 0}</span></div>}
+      {game === 'chkobba' && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-2 text-sm"><span>{t('roundLabel')} {state.round || 1} · {t('matchTo')} {state.targetScore || targetScore} <span className="ml-1 text-xs text-[#a99276]">({t('gamePointsNotCredits')})</span></span><span className="font-semibold text-[#e2b77f]">{state.matchScores?.[0] || 0} — {state.matchScores?.[1] || 0}</span></div>}
       {game === 'chkobba' && (
         <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('tableCardsLabel')}</span><span className="text-[#d6aa76]">{t('captures')}: {state.captures[me].length}</span></div>
-          <div className="felt-table flex min-h-36 flex-wrap items-center justify-center gap-2 rounded-xl p-4">
-            {state.table.map((card: Card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
-            {!state.table.length && <span className="text-sm text-[#a2b18a]">{t('clearTable')}</span>}
+          <div className="felt-table chkobba-real-table relative mx-auto grid min-h-[17rem] w-full grid-cols-2 content-center justify-items-center gap-1 rounded-xl p-5 sm:min-h-[20rem]">
+            <div className="chkobba-deck-stack" aria-label={`${state.deck.length} cards in deck`}><span>✦</span><small>{state.deck.length}</small></div>
+            <div className="chkobba-table-cards">
+              {state.table.map((card: Card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
+              {!state.table.length && <span className="col-span-2 text-sm text-[#d8d0b1]">{t('clearTable')}</span>}
+            </div>
           </div>
-          <div className="mt-6"><div className="mb-2 text-sm">{t('yourHandLabel')}</div><div className="flex flex-wrap items-end gap-2">
+          <div className="mt-6"><div className="mb-2 text-sm">{t('yourHandLabel')}</div><div className="chkobba-hand flex min-h-[8.5rem] items-end justify-center px-6">
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={chosenCard===card.id} onClick={() => setChosenCard(card.id)} />)}
           </div></div>
           <button disabled={locked || !chosenCard} onClick={playChkobba} className="mt-5 rounded-xl bg-[#c78348] px-5 py-3 font-semibold text-[#24160f] disabled:opacity-40">{t('playSelected')} {picked.length ? t('playCapture') : t('playToTable')}</button>
