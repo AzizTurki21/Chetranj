@@ -55,6 +55,12 @@ Object.assign(messages['ar-tn'],{localSound:'حطّ لينك موسيقى'});
 Object.assign(messages.en,{chkobbaCall:'Chkobbaaaaa!',hayyaCall:'Haaaay l-7ayaaa!',chkobbaHayyaCall:'Chkobbaaaaa! Haaaay l-7ayaaa!'});
 Object.assign(messages.fr,{chkobbaCall:'Chkobbaaaaa !',hayyaCall:'Haaaay l-7ayaaa !',chkobbaHayyaCall:'Chkobbaaaaa ! Haaaay l-7ayaaa !'});
 Object.assign(messages['ar-tn'],{chkobbaCall:'شكبببببّة!',hayyaCall:'هااااي الحيّة!',chkobbaHayyaCall:'شكبببببّة! هااااي الحيّة!'});
+Object.assign(messages.en,{practiceNoPoints:'Practice · no points · 1 bot',humanOnlyTable:'Friends table · humans only',playerCount:'Human players',players:'players',waitingForPlayers:'Waiting for all players to join…',spectating:'This table is full · watching',localTable:'Local table'});
+Object.assign(messages.fr,{practiceNoPoints:'Entraînement · sans points · 1 bot',humanOnlyTable:'Table entre amis · sans bots',playerCount:'Joueurs humains',players:'joueurs',waitingForPlayers:'En attente de tous les joueurs…',spectating:'Table complète · spectateur',localTable:'Table locale'});
+Object.assign(messages['ar-tn'],{practiceNoPoints:'تدريب · بلا نقاط · بوت واحد',humanOnlyTable:'ميدة صحاب · من غير بوتات',playerCount:'عدد اللاعبين',players:'لاعبين',waitingForPlayers:'نستناو في اللاعبين الكل باش يدخلو…',spectating:'الميدة كاملة · تتفرّج',localTable:'ميدة محلية'});
+Object.assign(messages.en,{ramiCardCredit:'Illustrated 52-card Rami deck · Wikimedia Commons (public domain)'});
+Object.assign(messages.fr,{ramiCardCredit:'Jeu illustré de 52 cartes pour le Rami · Wikimedia Commons (domaine public)'});
+Object.assign(messages['ar-tn'],{ramiCardCredit:'ورق رامي مصوّر بـ52 كارطة · Wikimedia Commons (ملك عام)'});
 const Context = createContext<{ language: Language; setLanguage: (language: Language) => void; t: (key: string) => string } | null>(null);
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('torcheg-language') as Language) || 'en');

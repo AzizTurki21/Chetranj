@@ -17,6 +17,7 @@ interface GameContextType {
   makeMove: (from: string, to: string, promotion?: string) => boolean;
   resetGame: () => void;
   opponentConnected: boolean;
+  roomPlayers: string[];
   canPickColor: boolean;
   multiplayerConfigured: boolean;
   sharedState: any;
@@ -36,6 +37,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const channelRef = useRef<any>(null);
   const [canPickColor, setCanPickColor] = useState(false);
   const [opponentConnected, setOpponentConnected] = useState(false);
+  const [roomPlayers, setRoomPlayers] = useState<string[]>([]);
   const [status, setStatus] = useState('waiting'); // waiting, playing
   const [sharedState, setSharedStateValue] = useState<any>(null);
   const [musicTrack, setMusicTrackValue] = useState('');
@@ -50,7 +52,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sync with Supabase if configured
   useEffect(() => {
-    if (!roomId || !isSupabaseConfigured) return;
+    if (!roomId || !isSupabaseConfigured) { setRoomPlayers(roomId ? [playerId] : []); return; }
     const client = requireSupabase();
 
     const channel = client.channel(`room:${roomId}`, {
@@ -89,7 +91,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // 1. Updated Presence Listener
 .on('presence', { event: 'sync' }, () => {
   const state = channel.presenceState();
-  const presences = Object.keys(state);
+  const presences = Object.entries(state).map(([id, rows]:[string,any])=>({id,isHost:Boolean(rows?.[0]?.isHost)})).sort((a,b)=>Number(b.isHost)-Number(a.isHost)||a.id.localeCompare(b.id));
+  setRoomPlayers(presences.map(({id})=>id));
   const count = presences.length;
   
   setOpponentConnected(count > 1);
@@ -113,7 +116,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     channelRef.current = channel;
     channel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
-        await channel.track({ online_at: new Date().toISOString() });
+        await channel.track({ online_at: new Date().toISOString(), isHost: sessionStorage.getItem('chetranj_host_room') === roomId });
         // A color may be selected before the channel finishes subscribing.
         if (colorRef.current !== null) {
           channel.send({
@@ -260,6 +263,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     makeMove,
     resetGame,
     opponentConnected,
+    roomPlayers,
     canPickColor,
     multiplayerConfigured: isSupabaseConfigured,
     sharedState,

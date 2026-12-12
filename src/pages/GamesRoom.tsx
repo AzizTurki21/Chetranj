@@ -14,6 +14,10 @@ const SUITS = ['♠', '♥', '♦', '♣'];
 function deck40(): Card[] {
   return SUITS.flatMap((suit) => Array.from({ length: 10 }, (_, i) => ({ id: `${suit}-${i + 1}`, rank: i + 1, suit })));
 }
+function deck54(): Card[] {
+  return SUITS.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ id: `rami-${suit}-${i + 1}`, rank: i + 1, suit })))
+    .concat([{id:'rami-red-joker',rank:0,suit:'Red Joker'},{id:'rami-black-joker',rank:0,suit:'Black Joker'}]);
+}
 function shuffle<T,>(items: T[]): T[] {
   return [...items].sort(() => Math.random() - 0.5);
 }
@@ -24,13 +28,13 @@ function makeInitial(game: string): State {
     for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) board[r][c] = 1;
     return { board, turn: 0, winner: null, moves: 0, gameKey: game };
   }
-  const deck = shuffle(deck40());
+  const deck = shuffle(game === 'rami' ? deck54() : deck40());
   if (game === 'chkobba') return {
     deck: deck.slice(10), table: deck.slice(0, 4), hands: [deck.slice(4, 7), deck.slice(7, 10)],
     captures: [[], []], turn: 0, winner: null, played: null, scores: [0, 0], gameKey: game,
   };
   return {
-    deck: deck.slice(20), discard: [deck[19]], hands: [deck.slice(0, 10), deck.slice(10, 19)],
+    deck: deck.slice(21), discard: [deck[20]], hands: [deck.slice(0, 10), deck.slice(10, 20)],
     melds: [[], []], turn: 0, phase: 'draw', winner: null, scores: [0, 0], gameKey: game,
   };
 }
@@ -47,10 +51,20 @@ function combinations(cards: Card[], target: number): Card[][] {
 }
 function isMeld(cards: Card[]) {
   if (cards.length < 3) return false;
-  const sameRank = cards.every((c) => c.rank === cards[0].rank) && new Set(cards.map((c) => c.suit)).size === cards.length;
-  const sorted = [...cards].sort((a, b) => a.rank - b.rank);
-  const run = sorted.every((c) => c.suit === sorted[0].suit) && sorted.every((c, i) => i === 0 || c.rank === sorted[i - 1].rank + 1);
-  return sameRank || run;
+  const jokers=cards.filter(c=>c.rank===0), natural=cards.filter(c=>c.rank!==0);
+  if(!natural.length)return false;
+  const sameRank=natural.every(c=>c.rank===natural[0].rank)&&new Set(natural.map(c=>c.suit)).size===natural.length&&cards.length<=4;
+  if(sameRank)return true;
+  if(!natural.every(c=>c.suit===natural[0].suit)||new Set(natural.map(c=>c.rank)).size!==natural.length)return false;
+  const alternatives=[natural.map(c=>c.rank),natural.map(c=>c.rank===1?14:c.rank)];
+  return alternatives.some(ranks=>{
+    const min=Math.min(...ranks),max=Math.max(...ranks),length=cards.length;
+    for(let start=Math.max(1,max-length+1);start<=Math.min(min,14-length+1);start++){
+      const end=start+length-1;
+      if(ranks.every(rank=>rank>=start&&rank<=end)&&end<=14&&end-start+1-natural.length===jokers.length)return true;
+    }
+    return false;
+  });
 }
 function bestMeld(cards: Card[]): Card[] {
   let best: Card[] = [];
@@ -61,7 +75,7 @@ function bestMeld(cards: Card[]): Card[] {
   };
   visit(0, []); return best;
 }
-function cardName(card: Card) { return `${card.rank === 1 ? 'A' : card.rank === 10 ? '10' : card.rank} ${card.suit}`; }
+function cardName(card: Card) { return card.rank===0?card.suit:`${card.rank===1?'A':card.rank===11?'J':card.rank===12?'Q':card.rank===13?'K':card.rank} ${card.suit}`; }
 
 export const GamesRoom: React.FC = () => {
   const { roomId, game: slug = 'chkobba' } = useParams();
@@ -366,7 +380,7 @@ export const GamesRoom: React.FC = () => {
           </div>
 <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">{t('chooseDiscard')}</div><div className="flex flex-wrap items-end gap-2">{currentHand.map((card) => <PlayingCard key={card.id} card={card} small disabled={locked || state.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} />)}</div></div>
           <div className="mt-5 text-xs text-[#99836a]">{t('topDiscard')}: {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : 'empty'} · {t('melds')}: {state.melds.map((group: Card[][], i: number) => `${i === 0 ? t('youWhite') : playerLabel(i)} ${group.length}`).join(' · ')}</div>
-          <a className="mt-3 inline-block text-[10px] text-[#90795f] underline decoration-[#90795f]/40 underline-offset-2" href="https://commons.wikimedia.org/wiki/Category:Chkobba" target="_blank" rel="noreferrer">{t('cardArtCredit')} · CC BY-SA 4.0 / CC0</a>
+          <a className="mt-3 inline-block text-[10px] text-[#90795f] underline decoration-[#90795f]/40 underline-offset-2" href="https://commons.wikimedia.org/wiki/Category:Public_domain_playing_cards" target="_blank" rel="noreferrer">{t('ramiCardCredit')}</a>
         </section>
       )}
 
