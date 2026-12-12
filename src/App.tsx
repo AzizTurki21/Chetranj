@@ -10,6 +10,8 @@ import { GamesRoom } from './pages/GamesRoom';
 import { LudoRoom } from './pages/LudoRoom';
 import { Shop } from './pages/Shop';
 import { Account } from './pages/Account';
+import { Settings } from './pages/Settings';
+import { ThemeProvider } from './lib/theme';
 import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase';
 import { LanguageProvider, useLanguage } from './lib/language';
 
@@ -25,12 +27,13 @@ function App() {
   return (
     <AuthProvider>
       <GameProvider>
-        <LanguageProvider>
+        <ThemeProvider><LanguageProvider>
         <BrowserRouter>
           <Layout>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/account" element={<Account />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/room/:roomId/color" element={<RoomAuthGate><ColorSelection /></RoomAuthGate>} />
               <Route path="/room/:roomId/play" element={<RoomAuthGate><GameRoom /></RoomAuthGate>} />
@@ -43,7 +46,7 @@ function App() {
             </Routes>
           </Layout>
         </BrowserRouter>
-        </LanguageProvider>
+        </LanguageProvider></ThemeProvider>
       </GameProvider>
     </AuthProvider>
   );

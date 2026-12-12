@@ -11,7 +11,9 @@ type AuthContextValue = {
   error: string;
   clearError: () => void;
   signInWithGoogle: () => Promise<void>;
-  createEmailAccount: (email: string, password: string) => Promise<string>;
+  createEmailAccount: (email: string, password: string, username: string) => Promise<string>;
+  updateUsername: (username: string) => Promise<void>;
+  changePassword: (password: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshWallet: () => Promise<void>;
@@ -103,16 +105,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (oauthError) { setError(authErrorMessage(oauthError.message)); throw oauthError; }
   }, []);
 
-  const createEmailAccount = useCallback(async (email: string, password: string) => {
+  const createEmailAccount = useCallback(async (email: string, password: string, username: string) => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     const { data, error: signUpError } = await requireSupabase().auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/account` },
+      options: { emailRedirectTo: `${window.location.origin}/account`, data: { username: username.trim(), full_name: username.trim() } },
     });
     if (signUpError) { setError(signUpError.message); throw signUpError; }
     return data.session ? 'Account created. Your wallet is ready.' : 'Check your email to confirm the new account.';
+  }, []);
+
+  const updateUsername = useCallback(async (username: string) => {
+    const clean = username.trim();
+    if (!user || clean.length < 3 || clean.length > 24) throw new Error('Username must be 3–24 characters.');
+    const { data, error: updateError } = await requireSupabase().auth.updateUser({ data: { username: clean, full_name: clean } });
+    if (updateError) { setError(updateError.message); throw updateError; }
+    setUser(data.user);
+  }, [user]);
+
+  const changePassword = useCallback(async (password: string) => {
+    if (password.length < 8) throw new Error('Password must be at least 8 characters.');
+    const { error: updateError } = await requireSupabase().auth.updateUser({ password });
+    if (updateError) { setError(updateError.message); throw updateError; }
   }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -150,8 +166,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = useMemo(() => ({
     user, loading, walletLoading, points, inventory, error,
     clearError: () => setError(''),
-    signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
-  }), [user, loading, walletLoading, points, inventory, error, signInWithGoogle, createEmailAccount, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
+    signInWithGoogle, createEmailAccount, updateUsername, changePassword, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
+  }), [user, loading, walletLoading, points, inventory, error, signInWithGoogle, createEmailAccount, updateUsername, changePassword, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

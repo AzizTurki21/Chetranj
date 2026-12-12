@@ -9,7 +9,6 @@ import {
   Crown,
   Gamepad2,
   Headphones,
-  Plus,
   Radio,
   Sparkles,
   Users,
@@ -18,6 +17,7 @@ import {
   CircleDot,
   Layers3,
   Dices,
+  Settings,
 } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
 import { useLanguage } from '../lib/language';
@@ -84,17 +84,6 @@ export const Landing: React.FC = () => {
   const [difficulty, setDifficulty] = useState('medium');
   const [busy, setBusy] = useState(false);
 
-  const handleCreate = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const id = await createRoom();
-      navigate(`/room/${id}/color`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleCreateGame = async (game: string) => {
     if (busy) return;
     setBusy(true);
@@ -133,66 +122,27 @@ export const Landing: React.FC = () => {
             <span className="block text-[10px] uppercase tracking-[.25em] text-[#c39b6d]/75">{t('cafe')}</span>
           </span>
         </a>
-        <nav className="flex items-center gap-2 sm:gap-4">
+      <nav className="flex items-center gap-2 sm:gap-4">
           <a href="#games" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('games')}</a>
           <Link to="/shop" className="text-[10px] font-medium text-[#c8b49a] transition hover:text-[#f1c28d] sm:text-xs">{t('shop')}</Link>
+          <Link to="/settings" aria-label={t('settings')} title={t('settings')} className="rounded-full border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:text-[#f1c28d]"><Settings size={15}/></Link>
           <Link to="/account" className="inline-flex items-center gap-2 rounded-full border border-[#e5c99c]/10 bg-[#211711]/70 px-3 py-2 text-xs text-[#e0ae74] hover:text-[#f1c28d]">
             <Coins size={14} /> {walletLoading ? '…' : points} <span className="hidden sm:inline">· {user ? t('account') : 'Sign in'}</span>
           </Link>
         </nav>
       </header>
 
-      <section className="grid gap-8 pb-12 pt-12 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-16 lg:pt-16">
-        <div>
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#d3a66b]/20 bg-[#4b3021]/40 px-3 py-1.5 text-xs text-[#dfba8c]">
-            <Sparkles size={14} /> {t('competition')}
-          </div>
-          <h1 className="max-w-2xl font-serif text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            {t('welcome')}<br />
-            <span className="text-[#d6a467]">{t('welcome2')}</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[#c5b29d] sm:text-lg">
-            {t('tagline')}
-          </p>
+      <section className="browse-hero relative isolate mb-10 overflow-hidden rounded-[2rem] border border-[#d3a66b]/20 px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+        <div className="browse-watermark" aria-hidden="true">TORCHEG</div>
+        <div className="relative z-10 max-w-3xl">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#d3a66b]/20 bg-[#4b3021]/40 px-3 py-1.5 text-xs text-[#dfba8c]"><Coffee size={14}/> {t('cafe')}</div>
+          <h1 className="font-serif text-5xl font-semibold leading-[1.03] tracking-tight sm:text-6xl lg:text-7xl">{t('browseLead')}</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-[#c5b29d] sm:text-lg">{t('browseDesc')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              onClick={handleCreate}
-              disabled={busy}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#c78348] px-5 py-3.5 font-semibold text-[#24160f] shadow-[0_10px_30px_#9c572d33] transition hover:-translate-y-0.5 hover:bg-[#dfa064] disabled:cursor-wait disabled:opacity-70"
-            >
-              <Plus size={18} /> {busy ? t('opened') : t('heroStart')}
-            </button>
-            <a href="#games" className="inline-flex items-center gap-2 rounded-xl border border-[#e5c99c]/15 bg-[#33241a]/50 px-5 py-3.5 font-medium text-[#ead8bf] transition hover:border-[#d3a66b]/40 hover:bg-[#3b291d]">
-              {t('browse')} <ArrowDownRight size={17} />
-            </a>
+            <a href="#games" className="inline-flex items-center gap-2 rounded-xl bg-[#c78348] px-5 py-3.5 font-semibold text-[#24160f] shadow-[0_10px_30px_#9c572d33] transition hover:-translate-y-0.5 hover:bg-[#dfa064]">{t('browseGames')} <ArrowDownRight size={17}/></a>
+            <Link to="/account" className="inline-flex items-center gap-2 rounded-xl border border-[#e5c99c]/15 bg-[#33241a]/50 px-5 py-3.5 font-medium text-[#ead8bf] transition hover:border-[#d3a66b]/40 hover:bg-[#3b291d]">{user ? t('account') : t('signIn')}</Link>
           </div>
-          <div className="mt-7 flex items-center gap-2 text-xs text-[#9f8c76]">
-            <Users size={15} /> Invite a friend with a room link
-            <span className="mx-1 text-[#6d5744]">·</span>
-            <Crown size={14} /> Friendly matches
-          </div>
-        </div>
-
-        <div className="cafe-arch relative min-h-[270px] overflow-hidden rounded-[2rem] border border-[#d3a66b]/15 bg-[radial-gradient(ellipse_at_80%_10%,#90583255,transparent_45%),linear-gradient(145deg,#39271b,#201811_70%)] p-6 shadow-2xl sm:p-8">
-          <div className="absolute -right-10 -top-14 h-56 w-56 rounded-full border border-[#e2b474]/10" />
-          <div className="absolute -right-1 -top-5 h-40 w-40 rounded-full border border-[#e2b474]/10" />
-          <div className="relative flex h-full min-h-[220px] flex-col justify-between">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs uppercase tracking-[.22em] text-[#d3a66b]">{t('atTable')}</span>
-                <h2 className="mt-2 font-serif text-3xl">{t('nextMove')}</h2>
-              </div>
-              <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[#e1b06b]/20 bg-[#1f1712]/60 text-[#e1b06b]">
-                <Crown size={24} />
-              </span>
-            </div>
-            <div className="mt-8 flex items-end justify-between gap-5">
-              <p className="max-w-xs text-sm leading-6 text-[#c5b29d]">{t('chessReady')}</p>
-              <button onClick={() => handleCreateGame('chess')} disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#d49a5d] text-[#24160f] transition hover:scale-105 hover:bg-[#e2ae74] disabled:opacity-60" aria-label={t('openChessAria')}>
-                <ArrowRight size={20} />
-              </button>
-            </div>
-          </div>
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#9f8c76]"><span className="inline-flex items-center gap-2"><Users size={15}/>{t('manyTables')}</span><span className="inline-flex items-center gap-2"><Sparkles size={14}/>{t('friendsAtTable')}</span></div>
         </div>
       </section>
 
