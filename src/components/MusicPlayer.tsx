@@ -56,7 +56,7 @@ export const MusicPlayer: React.FC = () => {
   };
 
   return (
-    <aside className={`music-player ${pathname.includes('/chkobba') || pathname === '/solo/chkobba' ? 'music-player-flow' : ''} fixed bottom-4 left-4 z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.97] text-[#f4ead8] shadow-2xl backdrop-blur`}>
+    <aside className="music-player music-player-docked fixed bottom-4 left-4 z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.97] text-[#f4ead8] shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
         <button onClick={() => setOpen(!open)} className="flex items-center gap-2 text-sm" aria-expanded={open}><MessagesSquare size={16} className="text-[#d6aa76]"/><span className="font-medium">{t('roomRadio')}</span><span className="text-[10px] text-[#927d65]">{t('roomChat')}</span></button>
         <div className="flex items-center gap-1"><button disabled={!musicTrack} onClick={skipMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10 disabled:opacity-30" aria-label={t('skipTrack')}><SkipForward size={15}/></button>{musicPlaying ? <button onClick={stopMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10" aria-label={t('stopMusic')}><Square size={13}/></button> : <button onClick={resumeMusic} className="rounded-md p-1.5 text-[#c8b49a] hover:bg-white/10" aria-label={t('resumeMusic')}><Play size={15}/></button>}</div>
@@ -69,7 +69,7 @@ export const MusicPlayer: React.FC = () => {
         {error && <p role="alert" className="px-3 pb-2 text-xs text-[#e09d83]">{error}</p>}
         <p className="px-3 pb-2 text-[10px] leading-4 text-[#927d65]">{t('musicCommands')}</p>
       </>}
-      {embed && <div className="mx-2 mb-2 overflow-hidden rounded-lg border border-white/10 bg-black"><iframe title={t('compactPlayer')} src={embed} className="h-[200px] min-h-[200px] w-full border-0" allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" /></div>}
+      {embed && <div className="music-audio-only" aria-hidden="true"><iframe title={t('compactPlayer')} src={embed} className="h-[200px] w-[200px] border-0" allow="autoplay; encrypted-media" /></div>}
     </aside>
   );
 };

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { Chess } from 'chess.js';
 import { v4 as uuidv4 } from 'uuid';
 import { isSupabaseConfigured, requireSupabase } from './supabase';
+import { useAuth } from './authContext';
 
 interface GameContextType {
   game: Chess;
@@ -18,6 +19,7 @@ interface GameContextType {
   resetGame: () => void;
   opponentConnected: boolean;
   roomPlayers: string[];
+  roomPlayerNames: string[];
   canPickColor: boolean;
   multiplayerConfigured: boolean;
   sharedState: any;
@@ -39,6 +41,8 @@ interface GameContextType {
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const username = String(user?.user_metadata?.username || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player');
   const [game, setGame] = useState(new Chess());
   const [roomId, setRoomId] = useState<string | null>(null);
   const [playerId] = useState(() => localStorage.getItem('chetranj_pid') || uuidv4());
@@ -48,6 +52,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [canPickColor, setCanPickColor] = useState(false);
   const [opponentConnected, setOpponentConnected] = useState(false);
   const [roomPlayers, setRoomPlayers] = useState<string[]>([]);
+  const [roomPlayerNames, setRoomPlayerNames] = useState<string[]>([]);
   const [status, setStatus] = useState('waiting'); // waiting, playing
   const [sharedState, setSharedStateValue] = useState<any>(null);
   const [musicTrack, setMusicTrackValue] = useState('');
@@ -67,7 +72,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sync with Supabase if configured
   useEffect(() => {
-    if (!roomId || !isSupabaseConfigured) { setRoomPlayers(roomId ? [playerId] : []); return; }
+    if (!roomId || !isSupabaseConfigured) { setRoomPlayers(roomId ? [playerId] : []); setRoomPlayerNames(roomId ? [username] : []); return; }
     const client = requireSupabase();
 
     const channel = client.channel(`room:${roomId}`, {
@@ -111,10 +116,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       })
       // 1. Updated Presence Listener
-.on('presence', { event: 'sync' }, () => {
+  .on('presence', { event: 'sync' }, () => {
   const state = channel.presenceState();
-  const presences = Object.entries(state).map(([id, rows]:[string,any])=>({id,isHost:Boolean(rows?.[0]?.isHost)})).sort((a,b)=>Number(b.isHost)-Number(a.isHost)||a.id.localeCompare(b.id));
+  const presences = Object.entries(state).map(([id, rows]:[string,any])=>({id,isHost:Boolean(rows?.[0]?.isHost),username:String(rows?.[0]?.username || 'Player')})).sort((a,b)=>Number(b.isHost)-Number(a.isHost)||a.id.localeCompare(b.id));
   setRoomPlayers(presences.map(({id})=>id));
+  setRoomPlayerNames(presences.map(({username})=>username));
   const count = presences.length;
   
   setOpponentConnected(count > 1);
@@ -140,7 +146,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     channelRef.current = channel;
     channel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
-        await channel.track({ online_at: new Date().toISOString(), isHost: sessionStorage.getItem('chetranj_host_room') === roomId });
+        await channel.track({ online_at: new Date().toISOString(), isHost: sessionStorage.getItem('chetranj_host_room') === roomId, username });
         // A color may be selected before the channel finishes subscribing.
         if (colorRef.current !== null) {
           channel.send({
@@ -162,7 +168,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (channelRef.current === channel) channelRef.current = null;
       void client.removeChannel(channel);
     };
-  }, [roomId, playerId]);
+  }, [roomId, playerId, username]);
 
   const createRoom = async () => {
     const newRoomId = uuidv4().slice(0, 8);
@@ -321,6 +327,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetGame,
     opponentConnected,
     roomPlayers,
+    roomPlayerNames,
     canPickColor,
     multiplayerConfigured: isSupabaseConfigured,
     sharedState,

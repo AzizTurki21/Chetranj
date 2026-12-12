@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Crown, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowLeft, Crown, ShoppingBag } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
 import { PlayingCard } from '../components/PlayingCard';
@@ -101,8 +101,8 @@ function cardName(card: Card) { return card.rank===0?card.suit:`${card.rank===1?
 export const GamesRoom: React.FC = () => {
   const { roomId, game: slug = 'chkobba' } = useParams();
   const game = slug === 'dama' || slug === 'rami' ? slug : 'chkobba';
-  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom, clearRoomExperience } = useGame();
-  const { points, inventory, walletLoading, awardWin, buyItem, error: walletError } = useAuth();
+  const { canPickColor, opponentConnected, multiplayerConfigured, sharedState, setSharedState, joinRoom, clearRoomExperience, roomPlayerNames } = useGame();
+  const { user, points, inventory, walletLoading, awardWin, buyItem, error: walletError } = useAuth();
   const navigate = useNavigate();
   const solo = useLocation().pathname.startsWith('/solo/');
   const difficulty = new URLSearchParams(useLocation().search).get('difficulty') || 'medium';
@@ -116,6 +116,7 @@ export const GamesRoom: React.FC = () => {
   const [shopOpen, setShopOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [celebrationVisible, setCelebrationVisible] = useState(false);
+  const [celebrationPhrase, setCelebrationPhrase] = useState('');
   const rewardAttempted = useRef(false);
   const lastCelebration = useRef(0);
   const me = solo ? 0 : canPickColor ? 0 : 1;
@@ -151,7 +152,8 @@ export const GamesRoom: React.FC = () => {
   };
   const turn = state?.turn ?? 0;
   const myTurn = turn === me;
-  const playerLabel = (index: number) => index === 0 ? t('youWhite') : `${solo ? t('computer') : t('friend')} / ${t('friendBlack').split('/')[1].trim()}`;
+  const ownUsername = String(user?.user_metadata?.username || user?.user_metadata?.full_name || user?.email?.split('@')[0] || t('you'));
+  const playerLabel = (index: number) => solo ? (index === 0 ? ownUsername : t('cpu')) : roomPlayerNames[index] || (index === me ? ownUsername : t('friend'));
   const currentHand: Card[] = state?.hands?.[me] || [];
   const locked = !state || state.winner !== null || !myTurn;
 
@@ -160,9 +162,10 @@ export const GamesRoom: React.FC = () => {
     if (!celebration?.at || celebration.at <= lastCelebration.current) return;
     lastCelebration.current = celebration.at;
     const phrase = celebration.kind === 'both' ? t('chkobbaHayyaCall') : celebration.kind === 'chkobba' ? t('chkobbaCall') : t('hayyaCall');
-    setNotice(`${playerLabel(celebration.player)} · ${phrase}`);
+    setNotice('');
+    setCelebrationPhrase(phrase);
     setCelebrationVisible(true);
-    const timer = window.setTimeout(() => { setNotice(''); setCelebrationVisible(false); }, 4300);
+    const timer = window.setTimeout(() => setCelebrationVisible(false), 2000);
     return () => window.clearTimeout(timer);
   }, [state?.celebration?.at]);
 
@@ -389,7 +392,7 @@ export const GamesRoom: React.FC = () => {
 
   const titleText = t(game === 'dama' ? 'damaRules' : game === 'chkobba' ? 'chkobbaRules' : 'ramiRules');
   return (
-    <main className="mx-auto w-full max-w-5xl pb-28 text-[#f4ead8]">
+      <main className="mx-auto w-full max-w-5xl pb-28 text-[#f4ead8]">
       <header className="game-room-header mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label={t('backAria')}><ArrowLeft size={18} /></button>
@@ -400,7 +403,7 @@ export const GamesRoom: React.FC = () => {
       <p className="mb-5 text-sm text-[#aa9985]">{titleText}</p>
 
       {game === 'dama' && (
-        <section className="game-surface dama-surface mx-auto w-full max-w-[560px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-3 shadow-2xl sm:p-5">
+        <section className="game-surface dama-surface mx-auto w-full max-w-[680px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-3 shadow-2xl sm:p-5">
           <div className="mb-3 flex justify-between text-xs text-[#b8a48c]"><span>{t('white')} · {state.turn === 0 ? t('youTurn') : t('waiting')}</span><span>{t('black')} · {state.turn === 1 ? t('youTurn') : t('waiting')}</span></div>
           <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-lg border border-[#8a6547]/40">
             {state.board.flatMap((row: number[], r: number) => row.map((piece: number, c: number) => {
@@ -423,7 +426,7 @@ export const GamesRoom: React.FC = () => {
 
       {game === 'chkobba' && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-2 text-sm"><span>{t('roundLabel')} {state.round || 1} · {t('matchTo')} {state.targetScore || targetScore} <span className="ml-1 text-xs text-[#a99276]">({t('gamePointsNotCredits')})</span></span><span className="font-semibold text-[#e2b77f]">{state.matchScores?.[0] || 0} — {state.matchScores?.[1] || 0}</span></div>}
       {game === 'chkobba' && (
-        <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
+        <section className="game-surface card-table relative mx-auto w-full max-w-[680px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('tableCardsLabel')}</span><span className="text-[#d6aa76]">{t('captures')}: {state.captures[me].length}</span></div>
           <div className="felt-table chkobba-real-table relative mx-auto grid min-h-[17rem] w-full grid-cols-2 content-center justify-items-center gap-1 rounded-xl p-5 sm:min-h-[20rem]">
             <div className="chkobba-deck-stack" aria-label={`${state.deck.length} cards in deck`}><span>✦</span><small>{state.deck.length}</small></div>
@@ -432,6 +435,7 @@ export const GamesRoom: React.FC = () => {
               {!state.table.length && <span className="col-span-2 text-sm text-[#d8d0b1]">{t('clearTable')}</span>}
             </div>
           </div>
+          {celebrationVisible && <div role="status" aria-live="assertive" className="chkobba-callout-overlay"><span>{celebrationPhrase}</span></div>}
           <div className="mt-6"><div className="mb-2 text-sm">{t('yourHandLabel')}</div><div className="chkobba-hand flex min-h-[8.5rem] items-end justify-center px-6">
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} variant="chkobba" selected={chosenCard===card.id} onClick={() => setChosenCard(card.id)} />)}
           </div></div>
@@ -441,16 +445,16 @@ export const GamesRoom: React.FC = () => {
         </section>
       )}
 
-      {game === 'chkobba' && state.roundSummary && <section aria-live="polite" className="mt-4 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/90 p-4 sm:p-5"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-serif text-xl">{t('roundSummaryTitle')} · {t('roundLabel')} {state.roundSummaryRound}</h2><span className="text-xs text-[#c8b49a]">{t('matchTo')} {state.targetScore} · {t('matchScore')}</span></div><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="text-xs text-[#b8a48c]"><tr><th className="py-2">{t('category')}</th><th>{playerLabel(0)}</th><th>{solo ? t('computer') : playerLabel(1)}</th></tr></thead><tbody>{(['hayya','bermila','dinari','karta','chkobba'] as const).map(key => <tr key={key} className="border-t border-white/5"><th className="py-2 font-medium">{t(key)}</th><td>{state.roundSummary[0][key]}</td><td>{state.roundSummary[1][key]}</td></tr>)}<tr className="border-t border-[#d6aa76]/20 font-semibold text-[#e7c89f]"><th className="py-2">{t('roundPoints')}</th><td>{state.roundSummary[0].total}</td><td>{state.roundSummary[1].total}</td></tr><tr className="border-t border-white/5 text-[#b8a48c]"><th className="py-2">{t('matchScore')}</th><td>{state.matchScores[0]}</td><td>{state.matchScores[1]}</td></tr></tbody></table></div>{state.roundOver && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[#c8b49a]">{t('roundComplete')}</p>{(solo || canPickColor) && <button onClick={startNextChkobbaRound} className="rounded-lg bg-[#c78348] px-4 py-2 text-sm font-semibold text-[#24160f]">{t('nextRound')}</button>}</div>}</section>}
+      {game === 'chkobba' && state.roundSummary && <section aria-live="polite" className="mt-4 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/90 p-4 sm:p-5"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-serif text-xl">{t('roundSummaryTitle')} · {t('roundLabel')} {state.roundSummaryRound}</h2><span className="text-xs text-[#c8b49a]">{t('matchTo')} {state.targetScore} · {t('matchScore')}</span></div><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="text-xs text-[#b8a48c]"><tr><th className="py-2">{t('category')}</th><th>{playerLabel(0)}</th><th>{playerLabel(1)}</th></tr></thead><tbody>{([{key:'karta',label:'kartaShort'},{key:'hayya',label:'hayyaShort'},{key:'dinari',label:'dinariShort'},{key:'bermila',label:'bermilaShort'},{key:'chkobba',label:'chkobbaShort'}] as const).map(({key,label}) => <tr key={key} className="border-t border-white/5"><th className="py-2 font-medium">{t(label)}</th><td>{state.roundSummary[0][key]}</td><td>{state.roundSummary[1][key]}</td></tr>)}<tr className="border-t border-[#d6aa76]/20 font-semibold text-[#e7c89f]"><th className="py-2">{t('roundPoints')}</th><td>{state.roundSummary[0].total}</td><td>{state.roundSummary[1].total}</td></tr><tr className="border-t border-white/5 text-[#b8a48c]"><th className="py-2">{t('matchScore')}</th><td>{state.matchScores[0]}</td><td>{state.matchScores[1]}</td></tr></tbody></table></div>{state.roundOver && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[#c8b49a]">{t('roundComplete')}</p>{(solo || canPickColor) && <button onClick={startNextChkobbaRound} className="rounded-lg bg-[#c78348] px-4 py-2 text-sm font-semibold text-[#24160f]">{t('nextRound')}</button>}</div>}</section>}
 
       {game === 'rami' && (
-        <section className="game-surface card-table rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
+        <section className="game-surface card-table mx-auto w-full max-w-[680px] rounded-2xl border border-[#d6aa76]/20 bg-[#1f1712] p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <button disabled={locked || state.phase !== 'draw'} onClick={() => drawRami(false)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">{t('draw')} ({state.deck.length})</button>
             <button disabled={locked || state.phase !== 'draw' || !state.discard.length} onClick={() => drawRami(true)} className="rounded-xl border border-[#e5c99c]/15 bg-[#33241a] px-4 py-3 text-sm disabled:opacity-40">{t('discard')} {state.discard.length ? cardName(state.discard[state.discard.length - 1]) : ''}</button>
             <span className="text-xs text-[#b8a48c]">{state.phase === 'draw' ? t('drawRami') : t('meldRami')}</span>
           </div>
-          <div className="mb-5 flex flex-wrap items-end gap-2">
+          <div className="rami-hand mb-5">
             {currentHand.map((card) => <PlayingCard key={card.id} card={card} selected={picked.includes(card.id)} onClick={() => setPicked(picked.includes(card.id) ? picked.filter((id) => id !== card.id) : [...picked, card.id])} />)}
           </div>
 <div className="mt-5 border-t border-white/10 pt-4"><div className="mb-2 text-xs text-[#a28d72]">{t('chooseDiscard')}</div><div className="flex flex-wrap items-end gap-2">{currentHand.map((card) => <PlayingCard key={card.id} card={card} small disabled={locked || state.phase !== 'discard'} onClick={() => finishRamiTurn(card.id, picked.filter((id) => id !== card.id))} />)}</div></div>
@@ -460,7 +464,7 @@ export const GamesRoom: React.FC = () => {
       )}
 
       {state.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{state.winner === -1 ? t('drawRound') : state.winner === me ? <><Crown /> {t('youWon')}</> : solo ? t('botWon') : t('friendWon')}</div>}
-      {notice && <p role="status" aria-live="polite" className={`mt-4 flex items-center justify-center gap-2 text-center ${celebrationVisible?'cafe-callout':'text-sm text-[#ecc083]'}`}>{celebrationVisible&&<Sparkles size={19}/>}<span>{notice}</span>{celebrationVisible&&<Sparkles size={19}/>}</p>}
+      {notice && <p role="status" aria-live="polite" className="mt-4 text-center text-sm text-[#ecc083]">{notice}</p>}
       <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? t('yourTurn') : solo ? t('botTurn') : t('waiting')}</span>
         <div className="flex items-center gap-2">

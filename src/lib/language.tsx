@@ -76,6 +76,9 @@ Object.assign(messages['ar-tn'],{practiceNoPoints:'تدريب · بلا نقاط
 Object.assign(messages.en,{ramiCardCredit:'Illustrated 52-card Rami deck · Wikimedia Commons (public domain)'});
 Object.assign(messages.fr,{ramiCardCredit:'Jeu illustré de 52 cartes pour le Rami · Wikimedia Commons (domaine public)'});
 Object.assign(messages['ar-tn'],{ramiCardCredit:'ورق رامي مصوّر بـ52 كارطة · Wikimedia Commons (ملك عام)'});
+Object.assign(messages.en,{cpu:'CPU',you:'You',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
+Object.assign(messages.fr,{cpu:'CPU',you:'Vous',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
+Object.assign(messages['ar-tn'],{cpu:'CPU',you:'إنت',kartaShort:'karta',hayyaShort:'7aya',dinariShort:'dinari',bermilaShort:'bermila',chkobbaShort:'chkobba',hayyaCall:'hay l 7ayaaaa'});
 const Context = createContext<{ language: Language; setLanguage: (language: Language) => void; t: (key: string) => string } | null>(null);
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('torcheg-language') as Language) || 'en');

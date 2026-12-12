@@ -185,7 +185,7 @@ export const GameRoom: React.FC = () => {
         </div>
         <div className={`inline-flex items-center gap-2 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>
           <span className={`h-2 w-2 rounded-full ${opponentConnected ? 'bg-[#a7b27b]' : 'bg-[#c3915e]'}`} />
-          {solo ? `Computer · ${difficulty}` : !multiplayerConfigured
+          {solo ? `${t('cpu')} · ${t(difficulty)}` : !multiplayerConfigured
             ? t('multiplayerMissing')
             : opponentConnected
               ? t('opponentOnline')
@@ -242,9 +242,9 @@ export const GameRoom: React.FC = () => {
 
       <div className="chess-player-card relative mt-4 flex w-full max-w-[540px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3">
         <p className="text-sm text-[#aa9985]">
-          {solo ? `${t('yourTurn')} · ${t('computer')}: ${t(difficulty)}` : <>{t('seat')} <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? t('white') : color === 'b' ? t('black') : t('chooseSideShort')}</span></>}
+          {solo ? `${t('yourTurn')} · ${t('cpu')}: ${t(difficulty)}` : <>{t('seat')} <span className="ml-2 font-semibold text-[#f4ead8]">{color === 'w' ? t('white') : color === 'b' ? t('black') : t('chooseSideShort')}</span></>}
         </p>
-        <div className="flex items-center gap-2"><span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? t('yourTurn') : t('computer')) : turn === color ? t('yourTurn') : t('friendTurn')}</span><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={color==='b'?1:0}/><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm">{points} {t('cafeCredits')}</span></div>
+        <div className="flex items-center gap-2"><span className="text-xs text-[#d3a66b]">{solo ? (turn === 'w' ? t('yourTurn') : t('cpu')) : turn === color ? t('yourTurn') : t('friendTurn')}</span><GameReactions inventory={inventory} onReact={sendReaction} reaction={sharedState?.reaction} currentPlayer={color==='b'?1:0}/><span className="rounded-lg border border-[#d6aa76]/20 px-3 py-2 text-sm">{points} {t('cafeCredits')}</span></div>
       </div>
     </main>
   );
