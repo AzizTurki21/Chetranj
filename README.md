@@ -1,33 +1,21 @@
-# Chetranj ♟️☕
+# Torcheg · the Tunisian games café
 
-Chetranj is a multiplayer chess game inspired by an old Tunisian café: chess over coffee, familiar voices, and music in the background.
+Torcheg brings a café table online with chess, Dama, Chkobba, Rami, a room-shared YouTube link player, and a points shop. Accounts support guest play, email/password, and optional Google OAuth. This is the existing Chetranj app extended into the Torcheg café experience.
 
-The current version has room-based play, automatic color assignment, live move syncing, warm wood-inspired styling, and an in-app music player. The broader café atmosphere is something I plan to keep building out.
+## Play with friends
 
-**Play:** [genuine-pastelito-4babe7.netlify.app](https://genuine-pastelito-4babe7.netlify.app)
+Open a game table, copy its room URL, and share it with a friend. Current room state is exchanged through Supabase Realtime broadcasts. The games are casual prototypes, not server-authoritative competitive play.
 
-## Play with a friend
+## Supabase setup
 
-1. Create a room and choose White or Black.
-2. Copy the room link and send it to your friend.
-3. Your friend opens the same link and gets the other color.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` locally and in each deployed environment. See [DEPLOY.md](DEPLOY.md) for dashboard paths, guest/email setup, Google OAuth and redirect configuration. The frontend must use only a publishable/anon key; never put service-role credentials in a `VITE_` variable.
 
-## Built with
+Run migrations in `supabase/migrations/` in order. Wallet creation is automatic after Supabase auth creates a user. The client cannot verify match outcomes, so a trusted backend must record a completed result before the wallet award RPC will grant points. That backend is not part of this repository yet. Wallet reads and item purchases use database policies/RPCs.
 
-React, TypeScript, Vite, React Router, chess.js, react-chessboard, Supabase, and Tailwind CSS.
+## Local development
 
-## Run locally
-
-1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local`.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` using your Supabase project URL and publishable key.
-4. Follow [DEPLOY.md](DEPLOY.md) to configure Supabase Realtime.
-5. Start the development server with `npm run dev`.
-
-Use a Supabase publishable key for the browser app. Do not put a Supabase secret or service-role key in a `VITE_` variable.
-
-Build and preview locally with `npm run build` and `npm run preview`.
-
----
-
-© reserved to MAT
+```bash
+npm ci
+npm run dev
+npm run build
+```
