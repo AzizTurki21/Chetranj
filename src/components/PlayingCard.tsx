@@ -7,8 +7,10 @@ const tunisianCardUrl = (card: CardValue) => `https://commons.wikimedia.org/wiki
 
 export const PlayingCard: React.FC<{ card: CardValue; selected?: boolean; onClick?: () => void; disabled?: boolean; small?: boolean; variant?: 'chkobba' | 'rami' }> = ({ card, selected, onClick, disabled, small, variant = 'rami' }) => {
   const red = card.suit === '♥' || card.suit === '♦';
-  return <button type="button" disabled={disabled} onClick={onClick} aria-label={`${rankLabel(card.rank)} ${card.suit}`} className={`playing-card ${variant === 'chkobba' ? 'playing-card-chkobba' : ''} ${small ? 'playing-card-small' : ''} ${red ? 'card-red' : 'card-black'} ${selected ? 'playing-card-selected' : ''}`}>
-    <img src={tunisianCardUrl(card)} alt={`${rankLabel(card.rank)} ${card.suit}`} className="card-supplied-art" loading="lazy" />
+  const isHayya = card.rank === 7 && card.suit === '♦';
+  const label = isHayya ? '7 ♦ · sabʿa l-ḥayya' : `${rankLabel(card.rank)} ${card.suit}`;
+  return <button type="button" disabled={disabled} onClick={onClick} aria-label={label} title={isHayya ? '7 ♦ · sabʿa l-ḥayya' : label} className={`playing-card ${variant === 'chkobba' ? 'playing-card-chkobba' : ''} ${small ? 'playing-card-small' : ''} ${red ? 'card-red' : 'card-black'} ${selected ? 'playing-card-selected' : ''}`}>
+    <img src={tunisianCardUrl(card)} alt={label} className="card-supplied-art" loading="lazy" />
   </button>;
 };
 

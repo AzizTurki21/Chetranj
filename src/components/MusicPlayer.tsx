@@ -28,6 +28,7 @@ export const MusicPlayer: React.FC = () => {
 
   const shareTrack = (event: React.FormEvent) => {
     event.preventDefault();
+    if (!input.trim()) { setError(t('youtubeUrl')); return; }
     if (!getYouTubeEmbed(input.trim())) { setError(t('ytInvalid')); return; }
     setError('');
     setMusicTrack(input.trim());
@@ -37,13 +38,13 @@ export const MusicPlayer: React.FC = () => {
   return (
     <aside className="fixed bottom-4 left-4 z-50 w-[min(280px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/95 text-[#f4ead8] shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
-        <div className="flex items-center gap-2 text-sm"><Music2 size={16} className="text-[#d6aa76]" /><span className="font-medium">{t('roomRadio')}</span><span className="text-[10px] text-[#927d65]">{roomId ? t('sharedSound') : t('pasteYoutube')}</span></div>
+        <div className="flex items-center gap-2 text-sm"><Music2 size={16} className="text-[#d6aa76]" /><span className="font-medium">{t('roomRadio')}</span><span className="text-[10px] text-[#927d65]">{roomId ? t('sharedSound') : t('localSound')}</span></div>
         <button onClick={() => setOpen(!open)} className="rounded-md p-1 text-[#a28d72] hover:bg-white/10" aria-label={open ? t('collapsePlayer') : t('openPlayer')}>{open ? <X size={15} /> : <Play size={15} />}</button>
       </div>
       {open && <div className="p-3">
         <form onSubmit={shareTrack} className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={roomId ? t('youtubeUrl') : t('pasteYoutube')} aria-label={t('youtubeUrl')} disabled={!roomId} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60" />
-          <button type="submit" disabled={!roomId} className="rounded-lg bg-[#c78348] px-3 text-[#25170e] disabled:opacity-40" aria-label={t('shareTrack')}><Send size={14} /></button>
+          <input value={input} onChange={(e) => { setInput(e.target.value); setError(''); }} placeholder={t('youtubeUrl')} aria-label={t('youtubeUrl')} autoComplete="url" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-[#d3a66b]/60" />
+          <button type="submit" className="rounded-lg bg-[#c78348] px-3 text-[#25170e]" aria-label={t('shareTrack')}><Send size={14} /></button>
         </form>
         {error && <p className="mt-2 text-xs text-[#e09d83]">{error}</p>}
         <p className="mt-2 text-[10px] leading-4 text-[#927d65]">{t('linkSync')}</p>

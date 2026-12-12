@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Crown, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Crown, ShoppingBag, Sparkles } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
 import { PlayingCard } from '../components/PlayingCard';
@@ -79,7 +79,9 @@ export const GamesRoom: React.FC = () => {
   const [chosenCard, setChosenCard] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [celebrationVisible, setCelebrationVisible] = useState(false);
   const rewardAttempted = useRef(false);
+  const lastCelebration = useRef(0);
   const me = solo ? 0 : canPickColor ? 0 : 1;
 
   useEffect(() => {
@@ -116,6 +118,17 @@ export const GamesRoom: React.FC = () => {
   const playerLabel = (index: number) => index === 0 ? t('youWhite') : `${solo ? t('computer') : t('friend')} / ${t('friendBlack').split('/')[1].trim()}`;
   const currentHand: Card[] = state?.hands?.[me] || [];
   const locked = !state || state.winner !== null || !myTurn;
+
+  useEffect(() => {
+    const celebration = state?.celebration;
+    if (!celebration?.at || celebration.at <= lastCelebration.current) return;
+    lastCelebration.current = celebration.at;
+    const phrase = celebration.kind === 'both' ? t('chkobbaHayyaCall') : celebration.kind === 'chkobba' ? t('chkobbaCall') : t('hayyaCall');
+    setNotice(`${playerLabel(celebration.player)} · ${phrase}`);
+    setCelebrationVisible(true);
+    const timer = window.setTimeout(() => { setNotice(''); setCelebrationVisible(false); }, 4300);
+    return () => window.clearTimeout(timer);
+  }, [state?.celebration?.at]);
 
   function moveDama(fromRow: number, fromCol: number, toRow: number, toCol: number) {
     if (locked) return;
@@ -163,6 +176,11 @@ export const GamesRoom: React.FC = () => {
       hands[1] = deck.splice(0, 3);
       nextTurn = 0;
     }
+    const lastPlay = hands[0].length === 0 && hands[1].length === 0 && deck.length === 0;
+    const clearedTable = validCapture && table.length === 0 && !lastPlay;
+    const wonHayya = validCapture && (card.rank === 7 && card.suit === '♦' || selected.some((c) => c.rank === 7 && c.suit === '♦'));
+    const celebrationKind = clearedTable && wonHayya ? 'both' : clearedTable ? 'chkobba' : wonHayya ? 'hayya' : null;
+    const celebration = celebrationKind ? { kind: celebrationKind, player: me, at: Date.now() } : state.celebration;
     let winner: number | null = null;
     let scores = [...state.scores] as number[];
     if (hands[0].length === 0 && hands[1].length === 0 && deck.length === 0) {
@@ -170,7 +188,7 @@ export const GamesRoom: React.FC = () => {
       scores = captures.map((list: Card[], i: number) => list.length + coinCount[i] * 2);
       winner = scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
     }
-    update({ ...state, table, captures, hands, deck, turn: nextTurn, winner, scores });
+    update({ ...state, table, captures, hands, deck, turn: nextTurn, winner, scores, celebration });
   }
 
   function drawRami(fromDiscard: boolean) {
@@ -249,9 +267,14 @@ export const GamesRoom: React.FC = () => {
         const nextTable = pickedMove.capture.length ? table.filter((c:Card)=>!pickedMove.capture.some(x=>x.id===c.id)) : [...table,pickedMove.card];
         const hands = state.hands.map((h:Card[],i:number)=>i===1?h.filter(c=>c.id!==pickedMove.card.id):[...h]); let deck=[...state.deck]; let turn=0;
         if(!hands[0].length&&!hands[1].length&&deck.length){hands[0]=deck.splice(0,3);hands[1]=deck.splice(0,3);turn=0;}
+        const lastPlay=hands[0].length===0&&hands[1].length===0&&deck.length===0;
+        const clearedTable=pickedMove.capture.length>0&&nextTable.length===0&&!lastPlay;
+        const wonHayya=pickedMove.capture.length>0&&(pickedMove.card.rank===7&&pickedMove.card.suit==='♦'||pickedMove.capture.some((c:Card)=>c.rank===7&&c.suit==='♦'));
+        const celebrationKind=clearedTable&&wonHayya?'both':clearedTable?'chkobba':wonHayya?'hayya':null;
+        const celebration=celebrationKind?{kind:celebrationKind,player:1,at:Date.now()}:state.celebration;
         let winner=null; let scores=state.scores;
         if(!hands[0].length&&!hands[1].length&&!deck.length){scores=captures.map((list:Card[])=>list.length+list.filter(c=>c.suit==='♦').length*2);winner=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1;}
-        update({...state,table:nextTable,captures,hands,deck,turn,winner,scores});
+        update({...state,table:nextTable,captures,hands,deck,turn,winner,scores,celebration});
       } else if (game === 'rami') {
         if (state.phase === 'draw') {
           const discardTop = state.discard[state.discard.length-1]; const hand:Card[] = state.hands[1];
@@ -348,7 +371,7 @@ export const GamesRoom: React.FC = () => {
       )}
 
       {state.winner !== null && <div className="game-result mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#e5c99c]/10 bg-[#33241a] p-4 font-serif text-xl">{state.winner === -1 ? t('drawRound') : state.winner === me ? <><Crown /> {t('youWon')}</> : solo ? t('botWon') : t('friendWon')}</div>}
-      {notice && <p className="mt-3 text-center text-sm text-[#ecc083]">{notice}</p>}
+      {notice && <p role="status" aria-live="polite" className={`mt-4 flex items-center justify-center gap-2 text-center ${celebrationVisible?'cafe-callout':'text-sm text-[#ecc083]'}`}>{celebrationVisible&&<Sparkles size={19}/>}<span>{notice}</span>{celebrationVisible&&<Sparkles size={19}/>}</p>}
       <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5c99c]/10 bg-[#211811]/75 p-4">
         <span className="text-sm text-[#c8b49a]">{playerLabel(me)} · {myTurn ? t('yourTurn') : solo ? t('botTurn') : t('waiting')}</span>
         <div className="flex items-center gap-2">

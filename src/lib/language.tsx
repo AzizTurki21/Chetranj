@@ -49,6 +49,12 @@ Object.assign(messages['ar-tn'],{manyTables:'شطرنج · كوتشينة · ل�
 Object.assign(messages.en,{cardArtCredit:'Tunisian deck art by Abjiklam · Wikimedia Commons'});
 Object.assign(messages.fr,{cardArtCredit:'Illustrations du jeu tunisien : Abjiklam · Wikimedia Commons'});
 Object.assign(messages['ar-tn'],{cardArtCredit:'رسومات الورق التونسي: Abjiklam · Wikimedia Commons'});
+Object.assign(messages.en,{localSound:'Paste a track link'});
+Object.assign(messages.fr,{localSound:'Collez un lien musical'});
+Object.assign(messages['ar-tn'],{localSound:'حطّ لينك موسيقى'});
+Object.assign(messages.en,{chkobbaCall:'Chkobbaaaaa!',hayyaCall:'Haaaay l-7ayaaa!',chkobbaHayyaCall:'Chkobbaaaaa! Haaaay l-7ayaaa!'});
+Object.assign(messages.fr,{chkobbaCall:'Chkobbaaaaa !',hayyaCall:'Haaaay l-7ayaaa !',chkobbaHayyaCall:'Chkobbaaaaa ! Haaaay l-7ayaaa !'});
+Object.assign(messages['ar-tn'],{chkobbaCall:'شكبببببّة!',hayyaCall:'هااااي الحيّة!',chkobbaHayyaCall:'شكبببببّة! هااااي الحيّة!'});
 const Context = createContext<{ language: Language; setLanguage: (language: Language) => void; t: (key: string) => string } | null>(null);
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('torcheg-language') as Language) || 'en');
