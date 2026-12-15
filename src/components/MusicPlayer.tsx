@@ -64,8 +64,8 @@ export const MusicPlayer: React.FC = () => {
   return (
     <>
       <aside className="music-player music-player-docked fixed bottom-4 left-4 z-40 flex items-center gap-1 rounded-full border border-[#d6aa76]/25 bg-[#1a130f]/[.97] p-1.5 text-[#f4ead8] shadow-xl backdrop-blur">
-        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm" aria-expanded={open} aria-label={t('roomChat')}>
-          <MessagesSquare size={17} className="text-[#d6aa76]"/><span className="font-medium">{t('roomRadio')}</span>
+        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm" aria-expanded={open} aria-label="Chat">
+          <MessagesSquare size={17} className="text-[#d6aa76]"/><span className="font-medium">Chat</span>
           <span className="rounded-full bg-[#c78348]/20 px-1.5 py-0.5 text-[10px]">{roomMessages.length}</span>
         </button>
         <span className="mx-1 h-5 w-px bg-white/10"/>
@@ -73,7 +73,7 @@ export const MusicPlayer: React.FC = () => {
         {musicPlaying ? <button onClick={stopMusic} className="rounded-full p-2 text-[#c8b49a] hover:bg-white/10" aria-label={t('stopMusic')}><Square size={13}/></button> : <button onClick={resumeMusic} className="rounded-full p-2 text-[#c8b49a] hover:bg-white/10" aria-label={t('resumeMusic')}><Play size={15}/></button>}
       </aside>
       {open && <div className="fixed inset-0 z-[60]" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section ref={panelRef} className="torcheg-chat-drawer absolute right-4 top-20 flex max-h-[calc(100vh-7rem)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.98] text-[#f4ead8] shadow-2xl backdrop-blur" role="dialog" aria-label={t('roomChat')}>
+        <section ref={panelRef} className="torcheg-chat-drawer absolute left-4 top-20 flex max-h-[calc(100vh-7rem)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#d6aa76]/25 bg-[#1a130f]/[.98] text-[#f4ead8] shadow-2xl backdrop-blur" role="dialog" aria-label={t('roomChat')}>
           <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div className="flex items-center gap-2"><MessagesSquare size={16} className="text-[#d6aa76]"/><span className="font-medium">{t('roomRadio')}</span><span className="text-[10px] text-[#927d65]">{t('roomChat')}</span></div>
             <button onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-white/10" aria-label={t('close')}><X size={17}/></button>
