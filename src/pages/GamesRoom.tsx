@@ -277,11 +277,21 @@ export const GamesRoom: React.FC = () => {
     const hands = state.hands.map((h: Card[]) => [...h]);
     const deck = [...state.deck] as Card[];
     const discard = [...state.discard] as Card[];
+    // Recycle the discard pile when the stock runs out, preserving its top card.
+    if (!fromDiscard && deck.length === 0 && discard.length > 1) {
+      const topDiscard = discard.pop()!;
+      deck.push(...shuffle(discard));
+      discard.splice(0, discard.length, topDiscard);
+    }
     const card = fromDiscard ? discard.pop() : deck.pop();
-    if (!card) return;
+    if (!card) {
+      update({ ...state, winner: -1 });
+      return;
+    }
     hands[me].push(card);
     update({ ...state, hands, deck, discard, phase: 'discard' });
   }
+
   function finishRamiTurn(discardId: string, meldIds: string[]) {
     if (locked || state.phase !== 'discard') return;
     const hands = state.hands.map((h: Card[]) => [...h]);
@@ -366,10 +376,20 @@ export const GamesRoom: React.FC = () => {
         update({...state,table:nextTable,captures,hands,deck,turn,winner,scores,matchScores,roundSummary,roundSummaryRound,roundOver,chkobbaCount,lastCaptor,celebration});
       } else if (game === 'rami') {
         if (state.phase === 'draw') {
-          const discardTop = state.discard[state.discard.length-1]; const hand:Card[] = state.hands[1];
+          const discardTop = state.discard[state.discard.length-1];
+          const hand:Card[] = state.hands[1];
           const drawDiscard = Boolean(discardTop && hand.some(c=>c.rank===discardTop.rank || c.suit===discardTop.suit && Math.abs(c.rank-discardTop.rank)<=2));
-          const hands=state.hands.map((h:Card[],i:number)=>i===1?[...h,(drawDiscard?state.discard[state.discard.length-1]:state.deck[state.deck.length-1])]:[...h]);
-          update({...state,hands,deck:drawDiscard?state.deck:state.deck.slice(0,-1),discard:drawDiscard?state.discard.slice(0,-1):state.discard,phase:'discard'});
+          const deck=[...state.deck] as Card[];
+          const discard=[...state.discard] as Card[];
+          if (!drawDiscard && deck.length===0 && discard.length>1) {
+            const top=discard.pop()!;
+            deck.push(...shuffle(discard));
+            discard.splice(0,discard.length,top);
+          }
+          const drawn=drawDiscard?discard.pop():deck.pop();
+          if (!drawn) { update({...state,winner:-1,turn:0,phase:'draw'}); return; }
+          const hands=state.hands.map((h:Card[],i:number)=>i===1?[...h,drawn]:[...h]);
+          update({...state,hands,deck,discard,phase:'discard'});
         } else {
           const hand:Card[] = state.hands[1];
           if (!hand.length) { update({...state,winner:1,turn:0,phase:'draw'}); return; }
