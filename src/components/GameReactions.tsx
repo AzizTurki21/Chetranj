@@ -26,9 +26,15 @@ export const GameReactions: React.FC<{ inventory: string[]; onReact: (item: stri
     const item = getShopItem(reaction.item.slice('sound:'.length));
     if (!item?.audio) return;
     const audio = new Audio(item.audio);
-    audio.volume = 0.85;
+    audio.volume = 0.35;
+    const pauseForShop = () => { audio.pause(); audio.currentTime = 0; };
+    window.addEventListener('torcheg:pause-soundboard', pauseForShop);
     void audio.play().catch(() => undefined);
-    return () => { audio.pause(); audio.currentTime = 0; };
+    return () => {
+      window.removeEventListener('torcheg:pause-soundboard', pauseForShop);
+      audio.pause();
+      audio.currentTime = 0;
+    };
   }, [reaction?.at, reaction?.item]);
 
   const choose = (kind: 'sticker' | 'sound', id: string) => {
