@@ -56,13 +56,13 @@ export const MusicPlayer: React.FC = () => {
     if (isPhone || event.pointerType !== 'mouse' || event.button !== 0) return;
     const rect = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!rect) return;
+    const panelWidth = rect.width;
     dragOffset.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     event.preventDefault();
     const move = (moveEvent: PointerEvent) => {
       if (!dragOffset.current) return;
-      const width = event.currentTarget instanceof HTMLElement ? event.currentTarget.parentElement?.offsetWidth ?? 340 : 340;
       setPanelPosition({
-        x: Math.max(8, Math.min(window.innerWidth - width - 8, moveEvent.clientX - dragOffset.current.x)),
+        x: Math.max(8, Math.min(window.innerWidth - panelWidth - 8, moveEvent.clientX - dragOffset.current.x)),
         y: Math.max(8, Math.min(window.innerHeight - 80, moveEvent.clientY - dragOffset.current.y)),
       });
     };
