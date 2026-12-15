@@ -217,8 +217,11 @@ export const GamesRoom: React.FC = () => {
     if (!card) return;
     const tableCards = state.table as Card[];
     const selected = tableCards.filter((c: Card) => picked.includes(c.id));
-    const captureOptions = combinations(tableCards, card.rank);
-    const validCapture = selected.length > 0 && selected.reduce((sum: number, c: Card) => sum + c.rank, 0) === card.rank;
+    const matchingCards = tableCards.filter((c: Card) => c.rank === card.rank);
+    const captureOptions = matchingCards.length ? matchingCards.map((c: Card) => [c]) : combinations(tableCards, card.rank);
+    const validCapture = selected.length > 0 && (matchingCards.length
+      ? selected.length === 1 && selected[0].rank === card.rank
+      : selected.reduce((sum: number, c: Card) => sum + c.rank, 0) === card.rank);
     if (picked.length && !validCapture) { setNotice(t('invalidSum')); return; }
     if (!validCapture && captureOptions.length) { setNotice(t('forcedCapture')); return; }
     const table = [...state.table] as Card[];
@@ -356,7 +359,11 @@ export const GamesRoom: React.FC = () => {
       } else if (game === 'chkobba') {
         const hand: Card[] = state.hands[1]; const table: Card[] = state.table;
         if (!hand.length) return;
-        const options = hand.flatMap((card) => combinations(table, card.rank).map((capture) => ({card,capture})));
+        const options = hand.flatMap((card) => {
+          const matchingCards = table.filter((c: Card) => c.rank === card.rank);
+          const captures = matchingCards.length ? matchingCards.map((c: Card) => [c]) : combinations(table, card.rank);
+          return captures.map((capture) => ({ card, capture }));
+        });
         let pickedMove = options.length ? options[Math.floor(Math.random()*options.length)] : { card: hand[0], capture: [] as Card[] };
         if (difficulty !== 'easy' && options.length) pickedMove = options.sort((a,b) => b.capture.length-a.capture.length || Number(b.capture.some(c=>c.suit==='♦'))-Number(a.capture.some(c=>c.suit==='♦')))[0];
         const captures = state.captures.map((list:Card[], i:number) => i===1 ? [...list,pickedMove.card,...pickedMove.capture] : list);
