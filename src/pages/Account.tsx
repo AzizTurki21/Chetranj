@@ -68,7 +68,8 @@ export const Account: React.FC = () => {
             </form>
           </div>
         )}
-        {mode === 'signin' && <button type="button" disabled={busy || !email.trim()} onClick={() => void run(() => requestPasswordReset(email))} className="justify-self-start text-sm text-[#e0ae74] underline underline-offset-4 disabled:opacity-40">Forgot password?</button>}\n        {notice && <p role="status" className="mt-5 rounded-xl border border-[#a7b27b]/20 bg-[#4c5a31]/20 p-3 text-sm text-[#d4e0ac]">{notice}</p>}
+        {mode === 'signin' && <button type="button" disabled={busy || !email.trim()} onClick={() => void run(() => requestPasswordReset(email))} className="justify-self-start text-sm text-[#e0ae74] underline underline-offset-4 disabled:opacity-40">Forgot password?</button>}
+        {notice && <p role="status" className="mt-5 rounded-xl border border-[#a7b27b]/20 bg-[#4c5a31]/20 p-3 text-sm text-[#d4e0ac]">{notice}</p>}
         {error && <p role="alert" className="mt-5 rounded-xl border border-[#b45d4c]/30 bg-[#5b2b24]/30 p-3 text-sm text-[#f0b5a4]">{error}</p>}
         <p className="mt-6 text-xs leading-5 text-[#88745e]">{t('googleSetup')}</p>
       </section>
