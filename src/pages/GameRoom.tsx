@@ -173,27 +173,14 @@ export const GameRoom: React.FC = () => {
 
   return (
     <main className="chess-room mx-auto flex w-full max-w-5xl flex-col items-center px-2 pb-6 pt-5 text-[#f4ead8] sm:px-5 sm:pb-20 sm:pt-8">
-      <header className="game-room-header chess-topbar mb-6 flex w-full flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
+      <header className="game-room-header mb-6 flex w-full flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
-          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('tableLabel')}</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `${t('localPractice')} · ${t(difficulty)}` : roomId}</span></div>
-          <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5">
-            <ArrowLeft size={14} className="mr-1 inline" /> {t('back')}
-          </button>
-          <button
-            onClick={copyLink}
-            className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5"
-          >
-            {copied ? t('copied') : t('copy')}
-          </button>
+          <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/10 p-2 text-[#c8b49a] hover:bg-white/5" aria-label={t('backAria')}><ArrowLeft size={18} /></button>
+          <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('tableLabel')} · {solo ? t('practiceLabel') : roomId}</p><h1 className="font-serif text-3xl">{t('chessName')}</h1></div>
         </div>
-        <div className={`inline-flex items-center gap-2 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>
-          <span className={`h-2 w-2 rounded-full ${opponentConnected ? 'bg-[#a7b27b]' : 'bg-[#c3915e]'}`} />
-          {solo ? `${t('cpu')} · ${t(difficulty)}` : !multiplayerConfigured
-            ? t('multiplayerMissing')
-            : opponentConnected
-              ? t('opponentOnline')
-              : t('waitingOpponent')}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs ${opponentConnected ? 'text-[#c1ce96]' : 'text-[#e2b474]'}`}>{solo ? `${t('practice')} · ${t(difficulty)}` : !multiplayerConfigured ? t('multiplayerMissing') : opponentConnected ? t('opponentOnline') : t('waitingOpponent')}</span>
+          <button onClick={copyLink} className="rounded-lg border border-[#e5c99c]/10 px-3 py-2 text-xs text-[#c8b49a] hover:bg-white/5">{copied ? t('copied') : t('copy')}</button>
         </div>
       </header>
 
