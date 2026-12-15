@@ -173,7 +173,7 @@ export const GameRoom: React.FC = () => {
 
   return (
     <main className="chess-room mx-auto flex w-full max-w-5xl flex-col items-center px-2 pb-6 pt-5 text-[#f4ead8] sm:px-5 sm:pb-20 sm:pt-8">
-      <header className="chess-topbar mb-5 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6aa76]/20 bg-[#211811]/85 p-4 sm:p-5">
+      <header className="game-room-header chess-topbar mb-6 flex w-full flex-wrap items-center justify-between gap-3 border-b border-[#e5c99c]/10 pb-4">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
           <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('tableLabel')}</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `${t('localPractice')} · ${t(difficulty)}` : roomId}</span></div>
@@ -197,7 +197,7 @@ export const GameRoom: React.FC = () => {
         </div>
       </header>
 
-      <section className="chess-status mb-5 w-full max-w-[540px] rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3 text-center">
+      <section className="chess-status mb-5 w-full max-w-[680px] rounded-xl border border-[#d6aa76]/15 bg-[#211811]/75 px-4 py-3 text-center">
         {isGameOver ? (
           <div>
             <h2 className="text-2xl font-bold text-red-400">{t('gameOver')}</h2>
