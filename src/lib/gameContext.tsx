@@ -192,9 +192,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const joinRoom = async (id: string) => {
   if (id !== roomId) {
-    setCanPickColor(sessionStorage.getItem('chetranj_host_room') === id);
-    colorRef.current = null;
-    setColor(null);
+    const isRoomHost = sessionStorage.getItem('chetranj_host_room') === id;
+    setCanPickColor(isRoomHost);
+    const savedSide = localStorage.getItem('torcheg_preferred_color') === 'b' ? 'b' : 'w';
+    colorRef.current = isRoomHost ? savedSide : null;
+    setColor(isRoomHost ? savedSide : null);
     setGame(new Chess());
     setSharedStateValue(null);
     sharedStateRef.current = null;
