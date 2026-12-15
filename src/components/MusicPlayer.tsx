@@ -25,7 +25,6 @@ export const MusicPlayer: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [localReaction, setLocalReaction] = useState<{item:string;from:number;at:number}|undefined>();
-  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   const panelRef = useRef<HTMLElement>(null);
   const gameRoom = pathname.startsWith('/room/') || pathname.startsWith('/solo/');
   const currentPlayer = pathname.startsWith('/solo/') ? 0 : canPickColor ? 0 : 1;
@@ -44,13 +43,6 @@ export const MusicPlayer: React.FC = () => {
   };
 
   useEffect(() => { if (!gameRoom) setOpen(false); }, [gameRoom]);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const updateViewport = () => setIsPhone(media.matches);
-    updateViewport();
-    media.addEventListener('change', updateViewport);
-    return () => media.removeEventListener('change', updateViewport);
-  }, []);
   if (!gameRoom) return null;
 
   const submit = (event: React.FormEvent) => {
