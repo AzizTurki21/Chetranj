@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Music2, Send, SkipForward, Square, Play, MessagesSquare } from 'lucide-react';
 import { useGame } from '../lib/gameContext';
@@ -25,6 +25,9 @@ export const MusicPlayer: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [localReaction, setLocalReaction] = useState<{item:string;from:number;at:number}|undefined>();
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  const [panelPosition, setPanelPosition] = useState({ x: 16, y: 180 });
+  const dragOffset = useRef<{ x:number; y:number } | null>(null);
   const gameRoom = pathname.startsWith('/room/') || pathname.startsWith('/solo/');
   const currentPlayer = pathname.startsWith('/solo/') ? 0 : canPickColor ? 0 : 1;
   const id = useMemo(() => youtubeId(musicTrack), [musicTrack]);
@@ -42,6 +45,37 @@ export const MusicPlayer: React.FC = () => {
   };
 
   useEffect(() => { if (!gameRoom) setOpen(false); }, [gameRoom]);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const updateViewport = () => setIsPhone(media.matches);
+    updateViewport();
+    media.addEventListener('change', updateViewport);
+    return () => media.removeEventListener('change', updateViewport);
+  }, []);
+  const startPanelDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (isPhone || event.pointerType !== 'mouse' || event.button !== 0) return;
+    const rect = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!rect) return;
+    dragOffset.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    event.preventDefault();
+    const move = (moveEvent: PointerEvent) => {
+      if (!dragOffset.current) return;
+      const width = event.currentTarget instanceof HTMLElement ? event.currentTarget.parentElement?.offsetWidth ?? 340 : 340;
+      setPanelPosition({
+        x: Math.max(8, Math.min(window.innerWidth - width - 8, moveEvent.clientX - dragOffset.current.x)),
+        y: Math.max(8, Math.min(window.innerHeight - 80, moveEvent.clientY - dragOffset.current.y)),
+      });
+    };
+    const stop = () => {
+      dragOffset.current = null;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  };
   if (!gameRoom) return null;
 
   const submit = (event: React.FormEvent) => {
