@@ -74,14 +74,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setInventory((itemsResult.data ?? []).map((item) => item.item_id));
     }
     setWalletLoading(false);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (!user) { setPoints(0); setInventory([]); return; }
     void refreshWallet();
   }, [user, refreshWallet]);
 
-  const signInWithGoogle = useCallback(async () => {
+  
+  // Keep the searchable profile table in sync for every permanent account,
+  // including users who sign up with email or Google and never visit Friends.
+  useEffect(() => {
+    if (!user || user.is_anonymous || !isSupabaseConfigured) return;
+    const metadataName = String(user.user_metadata?.username || user.user_metadata?.full_name || user.email?.split('@')[0] || '').trim();
+    const candidate = metadataName.slice(0, 24);
+    const primary = candidate.length >= 3 ? candidate : `player_${user.id.slice(0, 8)}`;
+    const fallback = `player_${user.id.slice(0, 8)}`;
+    const client = requireSupabase();
+    void (async () => {
+      const first = await client.from('torcheg_profiles').upsert({ user_id: user.id, username: primary, username_lower: primary.toLowerCase() }, { onConflict: 'user_id' });
+      if (first.error?.code === '23505' && primary !== fallback) {
+        const second = await client.from('torcheg_profiles').upsert({ user_id: user.id, username: fallback, username_lower: fallback.toLowerCase() }, { onConflict: 'user_id' });
+        if (second.error) setError(`Could not create your searchable profile: ${second.error.message}`);
+      } else if (first.error) setError(`Could not create your searchable profile: ${first.error.message}`);
+    })();
+  }, [user?.id, user?.is_anonymous, user?.user_metadata?.username, user?.user_metadata?.full_name, user?.email]);
+
+const signInWithGoogle = useCallback(async () => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
     // Supabase returns a successful OAuth start even when Google is disabled; the
