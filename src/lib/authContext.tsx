@@ -14,6 +14,7 @@ type AuthContextValue = {
   createEmailAccount: (email: string, password: string, username: string) => Promise<string>;
   updateUsername: (username: string) => Promise<void>;
   changePassword: (password: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<string>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshWallet: () => Promise<void>;
@@ -34,6 +35,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [points, setPoints] = useState(0);
   const [inventory, setInventory] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -133,7 +135,7 @@ const signInWithGoogle = useCallback(async () => {
       options: { emailRedirectTo: `${window.location.origin}/account`, data: { username: username.trim(), full_name: username.trim() } },
     });
     if (signUpError) { setError(signUpError.message); throw signUpError; }
-    return data.session ? 'Account created. Your wallet is ready.' : 'Check your email to confirm the new account.';
+    return data.session ? 'Account created. Your wallet is ready.' : 'If this is a new account, check your inbox for a confirmation link. If you already have an account, switch to Sign in or use Forgot password.';
   }, []);
 
   const updateUsername = useCallback(async (username: string) => {
@@ -191,8 +193,8 @@ const signInWithGoogle = useCallback(async () => {
   const value = useMemo(() => ({
     user, loading, walletLoading, points, inventory, error,
     clearError: () => setError(''),
-    signInWithGoogle, createEmailAccount, updateUsername, changePassword, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
-  }), [user, loading, walletLoading, points, inventory, error, signInWithGoogle, createEmailAccount, updateUsername, changePassword, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
+    signInWithGoogle, createEmailAccount, updateUsername, changePassword, requestPasswordReset, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
+  }), [user, loading, walletLoading, points, inventory, error, isPasswordRecovery, signInWithGoogle, createEmailAccount, updateUsername, changePassword, requestPasswordReset, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
