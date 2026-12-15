@@ -25,7 +25,7 @@ export const Shop: React.FC = () => {
     if (!url) return;
     setPreviewItem(itemId);
     const audio = new Audio(url);
-    audio.volume = 0.35;
+    audio.volume = 0.2;
     try { await audio.play(); } catch { setMessage(t('soundPreviewFailed')); setPreviewItem(''); }
     audio.addEventListener('ended', () => setPreviewItem(''), { once: true });
   };
