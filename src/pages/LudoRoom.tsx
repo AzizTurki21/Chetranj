@@ -137,7 +137,7 @@ export const LudoRoom:React.FC=()=>{
   return <main className="mx-auto w-full max-w-5xl pb-6 text-[#f4ead8] sm:pb-24">
       <header className="game-room-header mb-6 flex items-center justify-between border-b border-[#e5c99c]/10 pb-4"><div className="flex items-center gap-3"><button onClick={()=>navigate('/')} aria-label={t('back')} className="rounded-lg border border-[#e5c99c]/10 p-2"><ArrowLeft size={18}/></button><div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">Torcheg · {t('ludoLocal')}</p><h1 className="font-serif text-3xl">{t('ludoTitle')}</h1></div></div><span className="rounded-full border border-[#e5c99c]/10 px-3 py-1.5 text-xs text-[#b8a48c]">{solo?`${t('practice')} · ${t('cpu')} · ${t(difficulty)}`:multiplayerConfigured?`${roomPlayers.length}/${playerCount} ${t('players')}`:t('localTable')}</span></header>
     <div className="ludo-layout grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(250px,.7fr)]">
-      <section className="ludo-board relative mx-auto aspect-square w-full max-w-[680px] overflow-hidden border-[8px] border-[#9a6b3f] shadow-[inset_0_0_24px_#071c16,0_20px_50px_#0008]" role="grid" aria-label="Ludo board">
+      <section className="ludo-board relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden border-[7px] border-[#9a6b3f] shadow-[inset_0_0_24px_#071c16,0_20px_50px_#0008]" role="grid" aria-label="Ludo board">
         {cells.map(({row,col})=>{
           const index=trackIndex.get(`${row},${col}`); const laneColor=colors.find(color=>homes[color].some(([r,c])=>r===row&&c===col));
           const tokens=tokenPositions(row,col); const startColor=colors.find(color=>colorStarts[color]===index);
