@@ -114,6 +114,9 @@ export const GamesRoom: React.FC = () => {
   const [picked, setPicked] = useState<string[]>([]);
   const [chosenCard, setChosenCard] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
+  useEffect(() => {
+    if (shopOpen) window.dispatchEvent(new Event('torcheg:pause-soundboard'));
+  }, [shopOpen]);
   const [notice, setNotice] = useState('');
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [celebrationPhrase, setCelebrationPhrase] = useState('');
