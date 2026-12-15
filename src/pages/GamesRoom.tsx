@@ -141,7 +141,7 @@ export const GamesRoom: React.FC = () => {
     if (solo || rewardAttempted.current || sharedState?.winner === null || sharedState?.winner === undefined || sharedState.winner !== me || sharedState.rewarded || !roomId) return;
     rewardAttempted.current = true;
     awardWin(roomId, game).then((awarded) => {
-      if (awarded) setNotice(t('rewardedPoints'));
+      setNotice(awarded ? t('rewardedPoints') : t('pointsOnlyReal'));
       setSharedState({ ...sharedState, rewarded: true });
       window.setTimeout(() => setNotice(''), 3500);
     }).catch((awardError) => setNotice(awardError instanceof Error ? awardError.message : 'The match result could not be verified for rewards.'));
