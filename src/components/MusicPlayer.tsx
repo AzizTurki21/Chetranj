@@ -43,6 +43,10 @@ export const MusicPlayer: React.FC = () => {
   };
 
   useEffect(() => { if (!gameRoom) setOpen(false); }, [gameRoom]);
+  useEffect(() => {
+    document.body.classList.toggle('torcheg-chat-open', open && gameRoom);
+    return () => document.body.classList.remove('torcheg-chat-open');
+  }, [open, gameRoom]);
   if (!gameRoom) return null;
 
   const submit = (event: React.FormEvent) => {
