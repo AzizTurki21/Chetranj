@@ -112,6 +112,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (payload.playerId !== playerId && colorRef.current === null) {
           const assignedColor = payload.color === 'w' ? 'b' : 'w';
           colorRef.current = assignedColor;
+          localStorage.setItem(`torcheg_room_color:${roomId}:${playerId}`, assignedColor);
           setColor(assignedColor);
         }
       })
@@ -194,9 +195,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   if (id !== roomId) {
     const isRoomHost = sessionStorage.getItem('chetranj_host_room') === id;
     setCanPickColor(isRoomHost);
-    const savedSide = localStorage.getItem('torcheg_preferred_color') === 'b' ? 'b' : 'w';
-    colorRef.current = isRoomHost ? savedSide : null;
-    setColor(isRoomHost ? savedSide : null);
+    const savedRoomSide = localStorage.getItem(`torcheg_room_color:${id}:${playerId}`);
+    const savedSide = (savedRoomSide === 'w' || savedRoomSide === 'b') ? savedRoomSide : (localStorage.getItem('torcheg_preferred_color') === 'b' ? 'b' : 'w');
+    const restoredSide = isRoomHost ? savedSide : (savedRoomSide === 'w' || savedRoomSide === 'b' ? savedRoomSide : null);
+    colorRef.current = restoredSide;
+    setColor(restoredSide);
     setGame(new Chess());
     setSharedStateValue(null);
     sharedStateRef.current = null;
@@ -227,6 +230,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     colorRef.current = c;
     localStorage.setItem('torcheg_preferred_color', c);
+    if (roomId) localStorage.setItem(`torcheg_room_color:${roomId}:${playerId}`, c);
     setColor(c);
     if (isSupabaseConfigured && roomId && channelRef.current) {
       channelRef.current.send({
