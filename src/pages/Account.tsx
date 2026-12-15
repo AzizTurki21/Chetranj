@@ -6,13 +6,14 @@ import { useLanguage } from '../lib/language';
 
 export const Account: React.FC = () => {
   const { t } = useLanguage();
-  const { user, loading, points, signInWithGoogle, createEmailAccount, updateUsername, signInWithEmail, signOut, error, clearError } = useAuth();
+  const { user, loading, points, signInWithGoogle, createEmailAccount, updateUsername, signInWithEmail, signOut, error, clearError, isPasswordRecovery, requestPasswordReset, changePassword } = useAuth();
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'create' | 'signin'>('create');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [notice, setNotice] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const continueWithGoogle = async () => {
     if (user?.is_anonymous) await signOut();
     await signInWithGoogle();
@@ -37,7 +38,13 @@ export const Account: React.FC = () => {
         <p className="text-xs uppercase tracking-[.22em] text-[#c3915e]">{t('authPage')}</p>
         <h1 className="mt-2 font-serif text-4xl">{t('pointsTitle')}</h1>
         <p className="mt-3 text-sm leading-6 text-[#b8a48c]">{t('accountIntro')}</p>
-        {loading ? <p className="mt-7 text-sm text-[#a28d72]">{t('checkSession')}</p> : user && !user.is_anonymous ? (
+        {isPasswordRecovery ? (
+          <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await changePassword(newPassword); setNewPassword(''); setNotice('Password updated. You can now use your new password to sign in.'); }); }} className="mt-7 grid gap-3 rounded-2xl border border-white/10 bg-black/15 p-5">
+            <h2 className="font-serif text-2xl">Set a new password</h2>
+            <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password (at least 8 characters)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm" />
+            <button disabled={busy} className="rounded-xl bg-[#c78348] px-4 py-3 font-semibold text-[#24160f] disabled:opacity-50">Update password</button>
+          </form>
+        ) : loading ? <p className="mt-7 text-sm text-[#a28d72]">{t('checkSession')}</p> : user && !user.is_anonymous ? (
           <div className="mt-7 rounded-2xl border border-white/10 bg-black/15 p-5">
             <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4b3021] text-[#e1b06b]"><UserRound size={19} /></span><div><div className="font-medium">{user.user_metadata?.username || user.user_metadata?.full_name || user.email || 'Torcheg player'}</div><div className="text-xs text-[#a28d72]">{t('savedWallet')}</div></div></div>
             {!user.user_metadata?.username && <form onSubmit={(e) => { e.preventDefault(); void run(() => updateUsername(username)); }} className="mt-4 flex gap-2"><input required minLength={3} maxLength={24} value={username} onChange={(e)=>setUsername(e.target.value)} placeholder={t('createUsername')} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm"/><button className="rounded-lg bg-[#c78348] px-3 py-2 text-sm font-semibold text-[#24160f]">{t('save')}</button></form>}
@@ -61,7 +68,7 @@ export const Account: React.FC = () => {
             </form>
           </div>
         )}
-        {notice && <p role="status" className="mt-5 rounded-xl border border-[#a7b27b]/20 bg-[#4c5a31]/20 p-3 text-sm text-[#d4e0ac]">{notice}</p>}
+        {mode === 'signin' && <button type="button" disabled={busy || !email.trim()} onClick={() => void run(() => requestPasswordReset(email))} className="justify-self-start text-sm text-[#e0ae74] underline underline-offset-4 disabled:opacity-40">Forgot password?</button>}\n        {notice && <p role="status" className="mt-5 rounded-xl border border-[#a7b27b]/20 bg-[#4c5a31]/20 p-3 text-sm text-[#d4e0ac]">{notice}</p>}
         {error && <p role="alert" className="mt-5 rounded-xl border border-[#b45d4c]/30 bg-[#5b2b24]/30 p-3 text-sm text-[#f0b5a4]">{error}</p>}
         <p className="mt-6 text-xs leading-5 text-[#88745e]">{t('googleSetup')}</p>
       </section>
