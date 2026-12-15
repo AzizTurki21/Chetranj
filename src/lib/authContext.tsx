@@ -9,6 +9,7 @@ type AuthContextValue = {
   points: number;
   inventory: string[];
   error: string;
+  isPasswordRecovery: boolean;
   clearError: () => void;
   signInWithGoogle: () => Promise<void>;
   createEmailAccount: (email: string, password: string, username: string) => Promise<string>;
@@ -51,7 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.session?.user ?? null);
       setLoading(false);
     });
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setIsPasswordRecovery(true);
       setUser(session?.user ?? null);
       setLoading(false);
       setError('');
@@ -158,6 +160,14 @@ const signInWithGoogle = useCallback(async () => {
     if (updateError) { setError(updateError.message); throw updateError; }
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    setError('');
+    if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
+    const { error: resetError } = await requireSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/account` });
+    if (resetError) { setError(resetError.message); throw resetError; }
+    return 'If an account exists for that email, a password-reset link has been sent. Check your inbox and spam folder.';
+  }, []);
+
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     setError('');
     if (!isSupabaseConfigured) { setError(supabaseConfigError); throw new Error(supabaseConfigError); }
@@ -191,7 +201,7 @@ const signInWithGoogle = useCallback(async () => {
   }, [user, refreshWallet]);
 
   const value = useMemo(() => ({
-    user, loading, walletLoading, points, inventory, error,
+    user, loading, walletLoading, points, inventory, error, isPasswordRecovery,
     clearError: () => setError(''),
     signInWithGoogle, createEmailAccount, updateUsername, changePassword, requestPasswordReset, signInWithEmail, signOut, refreshWallet, awardWin, buyItem,
   }), [user, loading, walletLoading, points, inventory, error, isPasswordRecovery, signInWithGoogle, createEmailAccount, updateUsername, changePassword, requestPasswordReset, signInWithEmail, signOut, refreshWallet, awardWin, buyItem]);
