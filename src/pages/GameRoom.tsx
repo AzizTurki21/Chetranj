@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGame } from '../lib/gameContext';
 import { useAuth } from '../lib/authContext';
@@ -176,6 +177,9 @@ export const GameRoom: React.FC = () => {
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#d6aa76]/20 bg-[#372518] font-serif text-xl text-[#e2b474]">♜</span>
           <div><p className="text-[10px] uppercase tracking-[.2em] text-[#c3915e]">{t('tableLabel')}</p><span className="font-mono text-xs text-[#b8a48c]">{solo ? `${t('localPractice')} · ${t(difficulty)}` : roomId}</span></div>
+          <button onClick={() => navigate('/')} className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5">
+            <ArrowLeft size={14} className="mr-1 inline" /> {t('back')}
+          </button>
           <button
             onClick={copyLink}
             className="rounded-lg border border-[#e5c99c]/15 px-3 py-2 text-xs text-[#e0ae74] transition hover:bg-white/5"
