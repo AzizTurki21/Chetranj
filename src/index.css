@@ -118,11 +118,12 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 .chkobba-hand .playing-card:hover,.chkobba-hand .playing-card-selected { z-index:2; transform:translateY(-12px) rotate(0); }
 .dama-piece { box-shadow:inset 0 3px 3px rgba(255,255,255,.4),inset 0 -5px 7px rgba(0,0,0,.25),0 5px 8px rgba(0,0,0,.35); }
 .dama-surface button { touch-action:manipulation; }
-.music-player-docked { position:relative !important; inset:auto !important; z-index:10 !important; width:min(440px,calc(100vw - 2rem)) !important; margin:1rem auto 1.5rem; flex:none; }
+.music-player-docked { position:fixed !important; z-index:50 !important; inset:auto !important; width:min(340px,calc(100vw - 2rem)) !important; max-height:calc(100vh - 24px); }
+.torcheg-chat-desktop { left:16px !important; top:180px !important; bottom:auto !important; right:auto !important; }
+.torcheg-chat-phone { left:12px !important; right:12px !important; bottom:12px !important; top:auto !important; width:auto !important; max-height:min(58vh,460px); }
 .music-audio-only { position:absolute; z-index:-1; width:200px; height:200px; overflow:hidden; clip-path:inset(50%); pointer-events:none; }
-@media (min-width:1200px) {
-  .music-player-docked { position:fixed !important; top:180px !important; right:max(12px,calc((100vw - 1300px)/2)) !important; bottom:auto !important; left:auto !important; width:250px !important; max-height:calc(100vh - 200px); }
-}
+@media (max-width:767px) { .music-player-docked { max-height:min(58vh,460px); } }
+@media (min-width:768px) { .music-player-docked { width:min(340px,calc(100vw - 2rem)) !important; } }
 .chkobba-callout-overlay { position:absolute; z-index:20; top:44%; left:50%; width:max-content; max-width:calc(100% - 24px); transform:translate(-50%,-50%); pointer-events:none; animation:cafe-callout-in .22s ease-out both; }
 .chkobba-callout-overlay span { display:block; border:1px solid #d6aa76; border-radius:999px; padding:.7rem 1.4rem; background:rgba(48,30,20,.96); color:#ffe0a6; box-shadow:0 12px 35px #0009,0 0 0 5px #d6aa7622; font:600 clamp(1.15rem,3vw,1.8rem)/1.2 Georgia,serif; text-align:center; }
 @keyframes cafe-callout-in { from { opacity:0; scale:.9; } to { opacity:1; scale:1; } }
