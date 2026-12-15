@@ -185,3 +185,12 @@ html[data-theme="light"] input, html[data-theme="light"] select { color:#30251a;
 @keyframes cafe-cheer { from { opacity:0; transform:translateY(12px) scale(.8) rotate(-1deg); } to { opacity:1; transform:translateY(0) scale(1) rotate(0); } }
 @keyframes cafe-glow { from { box-shadow:0 0 0 4px rgba(214,152,77,.08),0 8px 26px rgba(0,0,0,.32); } to { box-shadow:0 0 0 8px rgba(214,152,77,.12),0 8px 34px rgba(214,152,77,.22); } }
 @media(max-width:480px){.ludo-home{width:32%;height:32%;padding:8%;gap:3px}.ludo-board{border-width:5px}.ludo-track-token{font-size:6px;min-width:9px}}
+
+/* Reserve a real left rail for room chat instead of covering the game surface. */
+@media (min-width:768px) {
+  body.torcheg-chat-open main { margin-left:360px !important; width:calc(100% - 376px) !important; max-width:none !important; transition:margin-left .18s ease,width .18s ease; }
+  .torcheg-chat-drawer { width:320px; }
+}
+@media (max-width:767px) {
+  body.torcheg-chat-open main { margin-left:auto !important; width:100% !important; }
+}
