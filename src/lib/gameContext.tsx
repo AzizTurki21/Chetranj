@@ -175,8 +175,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sessionStorage.setItem('chetranj_host_room', newRoomId);
     setCanPickColor(true);
     setRoomId(newRoomId);
-    colorRef.current = null;
-    setColor(null);
+    const preferredColor = localStorage.getItem('torcheg_preferred_color') === 'b' ? 'b' : 'w';
+    colorRef.current = preferredColor;
+    setColor(preferredColor);
     setGame(new Chess());
     setSharedStateValue(null);
     sharedStateRef.current = null;
@@ -223,6 +224,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (color !== null) return;
 
     colorRef.current = c;
+    localStorage.setItem('torcheg_preferred_color', c);
     setColor(c);
     if (isSupabaseConfigured && roomId && channelRef.current) {
       channelRef.current.send({
