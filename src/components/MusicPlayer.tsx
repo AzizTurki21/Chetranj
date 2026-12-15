@@ -53,7 +53,7 @@ export const MusicPlayer: React.FC = () => {
     return () => media.removeEventListener('change', updateViewport);
   }, []);
   const startPanelDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isPhone || event.pointerType !== 'mouse' || event.button !== 0) return;
+    if (isPhone || event.pointerType !== 'mouse' || event.button !== 0 || (event.target as HTMLElement).closest('button,input')) return;
     const rect = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!rect) return;
     const panelWidth = rect.width;
