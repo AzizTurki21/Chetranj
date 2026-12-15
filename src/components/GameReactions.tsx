@@ -26,7 +26,7 @@ export const GameReactions: React.FC<{ inventory: string[]; onReact: (item: stri
     const item = getShopItem(reaction.item.slice('sound:'.length));
     if (!item?.audio) return;
     const audio = new Audio(item.audio);
-    audio.volume = 0.35;
+    audio.volume = 0.2;
     const pauseForShop = () => { audio.pause(); audio.currentTime = 0; };
     window.addEventListener('torcheg:pause-soundboard', pauseForShop);
     void audio.play().catch(() => undefined);
